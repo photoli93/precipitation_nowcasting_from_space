@@ -1,0 +1,17 @@
+name: precipitation_nowcasting_from_space
+channels:
+  - conda-forge
+dependencies:
+  - python=3.10
+  - numpy
+  - pandas
+  - rasterio
+  - gdal
+  - pytorch
+  - torchvision
+  - matplotlib
+  - scikit-learn
+  - pyyaml
+  - tqdm
+  - jupyter
+  - pip

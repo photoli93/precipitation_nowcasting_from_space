@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.pyc
+.Python
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+
+# Environment
+.env
+.env.local
+
+# Data (satellite imagery is large, never commit)
+data/raw/
+data/processed/
+*.tif
+*.tiff
+
+# Models / results
+models/*.pt
+models/*.pkl
+results/predictions/
+
+# macOS
+.DS_Store
+
+notebooks/00_notes.md

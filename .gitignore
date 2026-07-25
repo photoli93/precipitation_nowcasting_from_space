@@ -3,6 +3,9 @@ __pycache__/
 *.pyc
 .Python
 
+# Conda env (local prefix)
+.conda/
+
 # Jupyter
 .ipynb_checkpoints/
 *.ipynb_checkpoints

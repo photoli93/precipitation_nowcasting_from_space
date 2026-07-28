@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 .Python
+.pytest_cache/
 
 # Conda env (local prefix)
 .conda/

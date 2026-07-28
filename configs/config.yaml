@@ -1,0 +1,49 @@
+seed: 42
+
+paths:
+  train_dir: data/raw/train_dataset_b1c74968f2f24eaeb2852b47b80a581e
+  eval_dir: data/raw/evaluation_dataset_ba14cc1598034cc689eaf39b4f80c09d
+  train_csv: train_dataset.csv
+  eval_csv: evaluation_target.csv
+  processed_dir: data/processed
+  models_dir: models
+  predictions_dir: results/predictions
+  metrics_dir: results/metrics
+  figures_dir: results/figures
+
+satellites:
+  goes:
+    folder: goes
+    bands: [C01, C02, C03, C04, C05, C06, C07, C08, C09, C10, C11, C12, C13, C14, C15, C16]
+    image_size: 141
+    dtype: uint8
+  himawari:
+    folder: himawari
+    bands: [B01, B02, B03, B04, B05, B06, B07, B08, B09, B10, B11, B12, B13, B14, B15, B16]
+    image_size: 81
+    dtype: uint8
+  meteosat:
+    folder: meteosat
+    bands: [vis_04, vis_05, vis_06, vis_08, vis_09, nir_13, nir_16, nir_22, ir_38, wv_63, wv_73, ir_87, ir_97, ir_105, ir_123, ir_133]
+    image_size: 144
+    dtype: uint8
+
+target:
+  folder: gpm_imerg
+  image_size: 41
+  dtype: float32
+
+data:
+  num_input_frames: 3
+  normalize_scale: 255.0  # divide raw uint8 input by this to get [0, 1], for re-scale purpose
+
+split:
+  strategy: by_location # training ~75%, validation ~25%
+  val_locations:
+    - bahia_blanca
+    - florida
+    - dhaka
+    - central_vietnam
+    - borno_state
+    - friuli_venezia_giulia
+    - gaza_province

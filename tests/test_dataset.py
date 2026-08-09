@@ -1,6 +1,6 @@
 from src.config import load_config
 from src.data.dataset import PrecipitationDataset
-from src.data.io import load_annotations
+from src.data.io import KNOWN_BAD_GOES_FILES, exclude_known_bad_rows, load_annotations
 from src.data.split import split_by_location
 
 # Loading config file and train_df for tests
@@ -74,7 +74,19 @@ def test_dataset_shape_with_0_frames():
     assert x.shape == (num_frames * num_bands, target_size, target_size)
     assert y.shape == (1, target_size, target_size)
 
-# Test 5 : Validation locations differents than train locations
+# Test 5 : known bad GOES files (missing bands) are excluded, and nothing else is dropped
+def test_exclude_known_bad_rows():
+    config, train_df = load_train_df()
+    clean_df = exclude_known_bad_rows(train_df)
+
+    # 9 rows are known to reference one of the 10 bad files (one row references two of them)
+    assert len(train_df) - len(clean_df) == 9
+    remaining_has_bad_file = clean_df["last_30_minutes_observation_filename"].apply(
+        lambda files: any(f in KNOWN_BAD_GOES_FILES for f in files)
+    )
+    assert not remaining_has_bad_file.any()
+
+# Test 6 : Validation locations differents than train locations
 def test_split_by_location_is_disjoint():
     config, train_df = load_train_df()
     train_split, val_split = split_by_location(train_df, config["split"]["val_locations"])

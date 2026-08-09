@@ -35,7 +35,8 @@ target:
 
 data:
   num_input_frames: 3
-  normalize_scale: 255.0  # divide raw uint8 input by this to get [0, 1], for re-scale purpose
+  # per-satellite, per-band mean/std computed over the training split (see
+  # src/compute_norm_stats.py), stored at {processed_dir}/norm_stats.json
 
 split:
   strategy: by_location # training ~75%, validation ~25%
@@ -47,3 +48,29 @@ split:
     - borno_state
     - friuli_venezia_giulia
     - gaza_province
+
+kfold:
+  n_folds: 5  # GroupKFold by name_location (~20 locations -> ~4 held out per fold)
+
+model:
+  name: convlstm_unet  # unet | convlstm_unet
+  in_channels: 48  # num_input_frames (3) * bands per satellite (16)
+  hidden_channels: 32  # convlstm_unet only: ConvLSTM output channels, becomes the U-Net's in_channels
+  out_channels: 1
+  base_filters: 32
+  depth: 3  # 41 -> 20 -> 10 -> 5 at the bottleneck; depth 4 would over-shrink a 41x41 image
+
+train:
+  batch_size: 16
+  epochs: 30
+  loss: weighted_mse  # weighted_mse | mse - ablation: is (1+target) weighting still needed now log1p is in place?
+  lr: 0.001
+  weight_decay: 0.001  # L2 regularization (bumped 10x from 1e-4 to fight overfitting seen after epoch ~12)
+  grad_clip_norm: 1.0  # cap on gradient L2 norm; guards against the unbounded (1+target) loss weight on extreme-rain pixels
+  lr_scheduler_factor: 0.5  # multiply lr by this once val_rmse plateaus
+  lr_scheduler_patience: 2  # epochs without val_rmse improvement before reducing lr
+  val_smoothing_window: 3  # rolling-average window over val_rmse; checkpoint/scheduler/early-stopping decisions
+  # use this instead of the raw per-epoch value, since the 7-location val split makes single epochs noisy
+  early_stopping_patience: 7
+  num_workers: 0  # start simple/single-threaded and raise later only if needed
+  device: mps

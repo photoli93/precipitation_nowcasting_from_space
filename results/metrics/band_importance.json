@@ -1,0 +1,70 @@
+{
+  "baseline_rmse": 1.143786413663906,
+  "results": [
+    {
+      "band": "co2_13.3um",
+      "corrupted_rmse": 4.990310863952329,
+      "importance": 3.846524450288423
+    },
+    {
+      "band": "red_vis_0.64um",
+      "corrupted_rmse": 2.191771642300419,
+      "importance": 1.0479852286365132
+    },
+    {
+      "band": "veg_nir_0.86um",
+      "corrupted_rmse": 1.910739256695959,
+      "importance": 0.7669528430320529
+    },
+    {
+      "band": "split_window_12.3um",
+      "corrupted_rmse": 1.6284705844525431,
+      "importance": 0.4846841707886371
+    },
+    {
+      "band": "cloud_particle_2.2um",
+      "corrupted_rmse": 1.4718037613678383,
+      "importance": 0.3280173477039323
+    },
+    {
+      "band": "blue_vis_0.47um",
+      "corrupted_rmse": 1.4574998306817568,
+      "importance": 0.3137134170178508
+    },
+    {
+      "band": "cloud_phase_8.6um",
+      "corrupted_rmse": 1.4090361548845907,
+      "importance": 0.2652497412206847
+    },
+    {
+      "band": "swir_window_3.9um",
+      "corrupted_rmse": 1.3693777493853245,
+      "importance": 0.22559133572141854
+    },
+    {
+      "band": "ir_window_10.4um",
+      "corrupted_rmse": 1.3603495845075542,
+      "importance": 0.21656317084364818
+    },
+    {
+      "band": "ozone_9.6um",
+      "corrupted_rmse": 1.2608474546534456,
+      "importance": 0.11706104098953962
+    },
+    {
+      "band": "snow_ice_1.6um",
+      "corrupted_rmse": 1.2582108609729492,
+      "importance": 0.11442444730904322
+    },
+    {
+      "band": "wv_lower_7.3um",
+      "corrupted_rmse": 1.198959761632267,
+      "importance": 0.05517334796836093
+    },
+    {
+      "band": "wv_upper_6.2um",
+      "corrupted_rmse": 1.1953138404042136,
+      "importance": 0.051527426740307636
+    }
+  ]
+}

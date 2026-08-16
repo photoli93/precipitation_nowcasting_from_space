@@ -27,6 +27,7 @@ def build_model(cfg: dict) -> torch.nn.Module:
             out_channels=cfg["model"]["out_channels"],
             base_filters=cfg["model"]["base_filters"],
             depth=cfg["model"]["depth"],
+            dropout_rate=cfg["model"]["dropout_rate"],
         )
     elif cfg["model"]["name"] == "convlstm_unet":
         return ConvLSTMUNet(
@@ -36,6 +37,7 @@ def build_model(cfg: dict) -> torch.nn.Module:
             out_channels=cfg["model"]["out_channels"],
             base_filters=cfg["model"]["base_filters"],
             depth=cfg["model"]["depth"],
+            dropout_rate=cfg["model"]["dropout_rate"],
         )
     raise ValueError(f"unknown model name: {cfg['model']['name']}")
 

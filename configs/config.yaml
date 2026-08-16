@@ -52,6 +52,10 @@ split:
 kfold:
   n_folds: 5  # GroupKFold by name_location (~20 locations -> ~4 held out per fold)
 
+mc_dropout:
+  num_samples: 30  # stochastic forward passes averaged per prediction
+  num_examples: 5  # how many val samples to run + visualize
+
 model:
   name: convlstm_unet  # unet | convlstm_unet
   in_channels: 48  # num_input_frames (3) * bands per satellite (16)
@@ -59,6 +63,7 @@ model:
   out_channels: 1
   base_filters: 32
   depth: 3  # 41 -> 20 -> 10 -> 5 at the bottleneck; depth 4 would over-shrink a 41x41 image
+  dropout_rate: 0.2  # bottleneck + first (depth-1) decoder stages only; see UNet - regularizer now, MC-Dropout uncertainty source later
 
 train:
   batch_size: 16

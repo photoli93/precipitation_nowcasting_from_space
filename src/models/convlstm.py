@@ -57,13 +57,22 @@ class ConvLSTMUNet(nn.Module):
         out_channels: int,
         base_filters: int,
         depth: int,
+        dropout_rate: float = 0.0,
     ):
         super().__init__()
         self.num_frames = num_frames
         self.bands_per_frame = bands_per_frame
+        # dropout stays out of the ConvLSTM stage deliberately - naive dropout applied
+        # independently at each unrolled timestep corrupts the recurrent hidden state's
+        # memory; fixing that ("variational" RNN dropout, same mask across timesteps) is
+        # a separate technique, out of scope here. The UNet stage is unaffected by this.
         self.temporal_encoder = ConvLSTMEncoder(bands_per_frame, hidden_channels)
         self.unet = UNet(
-            in_channels=hidden_channels, out_channels=out_channels, base_filters=base_filters, depth=depth
+            in_channels=hidden_channels,
+            out_channels=out_channels,
+            base_filters=base_filters,
+            depth=depth,
+            dropout_rate=dropout_rate,
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:

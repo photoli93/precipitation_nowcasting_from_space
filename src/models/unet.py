@@ -3,11 +3,11 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 class DoubleConv(nn.Module):
-    """(Convolution => BatchNorm => ReLU) * 2"""
+    """(Convolution => BatchNorm => ReLU) * 2, optionally followed by dropout."""
     # Modern DoubleConv variant (adds BatchNorm, not present in the original 2015 paper)
-    def __init__(self, in_channels: int, out_channels: int):
+    def __init__(self, in_channels: int, out_channels: int, dropout_rate: float = 0.0):
         super().__init__()
-        self.block = nn.Sequential(
+        layers = [
             # bias=False because redundant, BatchNorm2d already has biases
             nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1, bias=False),
             # BatchNorm2d module scales values to have roughly zero mean and unit variance
@@ -17,13 +17,21 @@ class DoubleConv(nn.Module):
             nn.Conv2d(out_channels, out_channels, kernel_size=3, padding=1, bias=False),
             nn.BatchNorm2d(out_channels),
             nn.ReLU(inplace=True),
-        )
+        ]
+        if dropout_rate > 0:
+            # Dropout2d zeros whole channels rather than individual pixels - plain
+            # elementwise dropout barely regularizes conv features, since neighboring
+            # pixels in a feature map are highly correlated and can "cover" for each other
+            layers.append(nn.Dropout2d(dropout_rate))
+        self.block = nn.Sequential(*layers)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.block(x)
 
 class UNet(nn.Module):
-    def __init__(self, in_channels: int, out_channels: int, base_filters: int, depth: int):
+    def __init__(
+        self, in_channels: int, out_channels: int, base_filters: int, depth: int, dropout_rate: float = 0.0
+    ):
         super().__init__()
 
         # nn.ModuleList holds multiple nn.Module
@@ -33,24 +41,32 @@ class UNet(nn.Module):
         self.pools = nn.ModuleList()
         channels = in_channels
         filters = base_filters
-        # encoder
+        # encoder: no dropout here - these layers extract low-level features directly
+        # from the raw input, where dropout tends to destabilize rather than regularize
         for _ in range(depth):
             self.encoders.append(DoubleConv(channels, filters))
             self.pools.append(nn.MaxPool2d(2))
             channels = filters
             filters *= 2
 
-        # bottleneck
-        self.bottleneck = DoubleConv(channels, filters)
+        # bottleneck: dropout here targets the most abstract, redundant representations,
+        # exactly where "don't rely on any single pathway" regularization helps most
+        self.bottleneck = DoubleConv(channels, filters, dropout_rate=dropout_rate)
 
         # decoder
         self.upsamples = nn.ModuleList()
         self.decoders = nn.ModuleList()
-        for _ in range(depth):
+        for level in range(depth):
             self.upsamples.append(nn.ConvTranspose2d(filters, filters // 2, kernel_size=2, stride=2))
+            # dropout in the first depth-1 decoder stages (closer to the bottleneck) so
+            # MC-Dropout's stochasticity propagates to something closer to output
+            # resolution - not just the tiny bottleneck feature map - giving a spatially
+            # meaningful uncertainty map. The last stage (level == depth - 1, right before
+            # final_conv) stays dropout-free to avoid corrupting fine-grained pixel output.
+            stage_dropout = dropout_rate if level < depth - 1 else 0.0
             # Input is `filters`, not filters // 2 — concatenating with the skip connection
             # in forward() doubles the channel count before this DoubleConv runs
-            self.decoders.append(DoubleConv(filters, filters // 2))
+            self.decoders.append(DoubleConv(filters, filters // 2, dropout_rate=stage_dropout))
             filters //= 2
 
         self.final_conv = nn.Conv2d(filters, out_channels, kernel_size=1)

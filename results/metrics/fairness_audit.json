@@ -1,0 +1,123 @@
+{
+  "by_location": {
+    "bahia_blanca": {
+      "rmse": 1.3562449652656126,
+      "mean_bias": -0.12329734364411234,
+      "mean_target_mm": 0.38720547328492794,
+      "nrmse": 3.5026492620562983,
+      "element_count": 2497966,
+      "satellite": "goes",
+      "num_samples": 1486
+    },
+    "borno_state": {
+      "rmse": 0.7426237556388392,
+      "mean_bias": 0.04160490446247532,
+      "mean_target_mm": 0.16262595632175011,
+      "nrmse": 4.566452812548462,
+      "element_count": 2321461,
+      "satellite": "meteosat",
+      "num_samples": 1381
+    },
+    "central_vietnam": {
+      "rmse": 2.113451011883788,
+      "mean_bias": -0.3114499791087419,
+      "mean_target_mm": 0.5238225585694594,
+      "nrmse": 4.034669712689631,
+      "element_count": 2417278,
+      "satellite": "himawari",
+      "num_samples": 1438
+    },
+    "dhaka": {
+      "rmse": 0.034902885463951594,
+      "mean_bias": 0.013043046033458745,
+      "mean_target_mm": 0.00031626722014324826,
+      "nrmse": 110.35884606739478,
+      "element_count": 2501328,
+      "satellite": "himawari",
+      "num_samples": 1488
+    },
+    "florida": {
+      "rmse": 1.1509725597085914,
+      "mean_bias": -0.0930353352850689,
+      "mean_target_mm": 0.3283786493015145,
+      "nrmse": 3.505016425875417,
+      "element_count": 2418959,
+      "satellite": "goes",
+      "num_samples": 1439
+    },
+    "friuli_venezia_giulia": {
+      "rmse": 0.7311426097259496,
+      "mean_bias": 0.017788120993245886,
+      "mean_target_mm": 0.13352482104555283,
+      "nrmse": 5.47570559541522,
+      "element_count": 2392063,
+      "satellite": "meteosat",
+      "num_samples": 1423
+    },
+    "gaza_province": {
+      "rmse": 0.6674410175532285,
+      "mean_bias": -0.04171862326635635,
+      "mean_target_mm": 0.10338197363812625,
+      "nrmse": 6.456067668910152,
+      "element_count": 2462665,
+      "satellite": "meteosat",
+      "num_samples": 1465
+    }
+  },
+  "by_satellite": {
+    "goes": {
+      "rmse": 1.2594459160232772,
+      "mean_bias": -0.10840947013003933,
+      "mean_target_mm": 0.358264687058558,
+      "nrmse": 3.5154062387885356,
+      "element_count": 4916925,
+      "locations": [
+        "bahia_blanca",
+        "florida"
+      ]
+    },
+    "himawari": {
+      "rmse": 1.4818209880067716,
+      "mean_bias": -0.1464309697404594,
+      "mean_target_mm": 0.2575965293391851,
+      "nrmse": 5.752488171358914,
+      "element_count": 4918606,
+      "locations": [
+        "central_vietnam",
+        "dhaka"
+      ]
+    },
+    "meteosat": {
+      "rmse": 0.7137712282243304,
+      "mean_bias": 0.005071699730816413,
+      "mean_target_mm": 0.13259471946779422,
+      "nrmse": 5.383104478739799,
+      "element_count": 7176189,
+      "locations": [
+        "borno_state",
+        "friuli_venezia_giulia",
+        "gaza_province"
+      ]
+    }
+  },
+  "co2_importance_by_satellite": {
+    "goes": {
+      "baseline_rmse": 1.259445914356338,
+      "corrupted_rmse": 5.377179010910552,
+      "importance": 4.117733096554215,
+      "num_locations": 2
+    },
+    "himawari": {
+      "baseline_rmse": 1.4818210051398284,
+      "corrupted_rmse": 2.6668486287668633,
+      "importance": 1.185027623627035,
+      "num_locations": 2
+    },
+    "meteosat": {
+      "baseline_rmse": 0.7137712248102597,
+      "corrupted_rmse": 5.240946549637223,
+      "importance": 4.527175324826963,
+      "num_locations": 3
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "model": "convlstm_unet",
+  "n_folds": 5,
+  "mean_val_rmse": 1.132456069463122,
+  "std_val_rmse": 0.2622831606349287,
+  "folds": [
+    {
+      "fold": 1,
+      "val_locations": [
+        "france",
+        "friuli_venezia_giulia"
+      ],
+      "best_val_rmse": 0.6686019035967585
+    },
+    {
+      "fold": 2,
+      "val_locations": [
+        "aceh",
+        "bahia_blanca",
+        "dhaka",
+        "hat_yai"
+      ],
+      "best_val_rmse": 1.4592225572572042
+    },
+    {
+      "fold": 3,
+      "val_locations": [
+        "atlantic_coast",
+        "borno_state",
+        "central_vietnam",
+        "gaza_province",
+        "guangdong"
+      ],
+      "best_val_rmse": 1.1170171803607343
+    },
+    {
+      "fold": 4,
+      "val_locations": [
+        "cape_town",
+        "central_philippines",
+        "ecuador",
+        "jakarta"
+      ],
+      "best_val_rmse": 1.2799749524185724
+    },
+    {
+      "fold": 5,
+      "val_locations": [
+        "andalusia",
+        "bihar",
+        "florida",
+        "jamaica",
+        "kinshasa"
+      ],
+      "best_val_rmse": 1.1374637536823413
+    }
+  ]
+}

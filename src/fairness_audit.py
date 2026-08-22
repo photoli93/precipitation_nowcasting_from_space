@@ -97,17 +97,21 @@ def co2_importance_by_satellite(model, val_df, cfg, device) -> dict:
         }
     return results
 
-def run_fairness_audit():
+def run_fairness_audit(run_name: str | None = None):
+    """run_name: checkpoint/output-file identifier, defaults to cfg['model']['name']
+    (the standard checkpoint). Pass e.g. "convlstm_unet_raw_mm_weight" to evaluate a
+    one-off ablation checkpoint instead, without touching the standard results."""
     cfg = load_config()
     torch.manual_seed(cfg["seed"])
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+    run_name = run_name or cfg["model"]["name"]
 
     csv_path = f"{cfg['paths']['train_dir']}/{cfg['paths']['train_csv']}"
     df = exclude_known_bad_rows(load_annotations(csv_path))
     _, val_df = split_by_location(df, cfg["split"]["val_locations"])
 
     model = build_model(cfg).to(device)
-    checkpoint_path = Path(cfg["paths"]["models_dir"]) / f"{cfg['model']['name']}_best.pt"
+    checkpoint_path = Path(cfg["paths"]["models_dir"]) / f"{run_name}_best.pt"
     model.load_state_dict(torch.load(checkpoint_path, map_location=device))
     model.eval()
 
@@ -154,9 +158,12 @@ def run_fairness_audit():
     def clean(stats: dict) -> dict:
         return {k: v for k, v in stats.items() if k not in ("squared_error_sum", "signed_error_sum", "target_sum")}
 
+    # keep the plain filename for the standard checkpoint (matches Round 14's
+    # already-committed results), suffix only for one-off ablation checkpoints
+    suffix = "" if run_name == cfg["model"]["name"] else f"_{run_name}"
     metrics_dir = Path(cfg["paths"]["metrics_dir"])
     metrics_dir.mkdir(parents=True, exist_ok=True)
-    with open(metrics_dir / "fairness_audit.json", "w") as f:
+    with open(metrics_dir / f"fairness_audit{suffix}.json", "w") as f:
         json.dump(
             {
                 "by_location": {loc: clean(s) for loc, s in location_stats.items()},
@@ -185,12 +192,13 @@ def run_fairness_audit():
     axes[0].invert_yaxis()
     axes[1].invert_yaxis()
     axes[2].invert_yaxis()
-    fig.suptitle(f"Fairness audit by location - {cfg['model']['name']}")
+    fig.suptitle(f"Fairness audit by location - {run_name}")
     fig.tight_layout()
-    fig.savefig(figures_dir / "fairness_by_location.png")
+    fig.savefig(figures_dir / f"fairness_by_location{suffix}.png")
     plt.close(fig)
 
-    print(f"\nsaved results/metrics/fairness_audit.json and results/figures/fairness_by_location.png")
+    print(f"\nsaved results/metrics/fairness_audit{suffix}.json and results/figures/fairness_by_location{suffix}.png")
 
 if __name__ == "__main__":
-    run_fairness_audit()
+    import sys
+    run_fairness_audit(sys.argv[1] if len(sys.argv) > 1 else None)

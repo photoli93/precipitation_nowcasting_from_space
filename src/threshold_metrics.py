@@ -62,17 +62,21 @@ def scores_from_counts(counts: dict) -> dict:
         }
     return scores
 
-def run_threshold_metrics():
+def run_threshold_metrics(run_name: str | None = None):
+    """run_name: checkpoint/output-file identifier, defaults to cfg['model']['name']
+    (the standard checkpoint). Pass e.g. "convlstm_unet_raw_mm_weight" to evaluate a
+    one-off ablation checkpoint instead, without touching the standard results."""
     cfg = load_config()
     torch.manual_seed(cfg["seed"])
     device = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+    run_name = run_name or cfg["model"]["name"]
 
     csv_path = f"{cfg['paths']['train_dir']}/{cfg['paths']['train_csv']}"
     df = exclude_known_bad_rows(load_annotations(csv_path))
     _, val_df = split_by_location(df, cfg["split"]["val_locations"])
 
     model = build_model(cfg).to(device)
-    checkpoint_path = Path(cfg["paths"]["models_dir"]) / f"{cfg['model']['name']}_best.pt"
+    checkpoint_path = Path(cfg["paths"]["models_dir"]) / f"{run_name}_best.pt"
     model.load_state_dict(torch.load(checkpoint_path, map_location=device))
     model.eval()
 
@@ -113,9 +117,12 @@ def run_threshold_metrics():
             print(f"    >={t}mm/hr: pod={s['pod']:.3f}  far={s['far']:.3f}  csi={s['csi']:.3f}  n_events={s['num_positive_events']}")
 
     # --- save ---
+    # keep the plain filename for the standard checkpoint (matches Round 16's
+    # already-committed results), suffix only for one-off ablation checkpoints
+    suffix = "" if run_name == cfg["model"]["name"] else f"_{run_name}"
     metrics_dir = Path(cfg["paths"]["metrics_dir"])
     metrics_dir.mkdir(parents=True, exist_ok=True)
-    with open(metrics_dir / "threshold_metrics.json", "w") as f:
+    with open(metrics_dir / f"threshold_metrics{suffix}.json", "w") as f:
         json.dump(
             {
                 "thresholds_mm": THRESHOLDS_MM,
@@ -142,12 +149,13 @@ def run_threshold_metrics():
             ax.set_title(f"{key.upper()} @ >={t}mm/hr")
             ax.set_xlim(0, 1)
             ax.invert_yaxis()
-    fig.suptitle(f"Threshold verification metrics by location - {cfg['model']['name']}")
+    fig.suptitle(f"Threshold verification metrics by location - {run_name}")
     fig.tight_layout()
-    fig.savefig(figures_dir / "threshold_metrics_by_location.png")
+    fig.savefig(figures_dir / f"threshold_metrics_by_location{suffix}.png")
     plt.close(fig)
 
-    print(f"\nsaved results/metrics/threshold_metrics.json and results/figures/threshold_metrics_by_location.png")
+    print(f"\nsaved results/metrics/threshold_metrics{suffix}.json and results/figures/threshold_metrics_by_location{suffix}.png")
 
 if __name__ == "__main__":
-    run_threshold_metrics()
+    import sys
+    run_threshold_metrics(sys.argv[1] if len(sys.argv) > 1 else None)

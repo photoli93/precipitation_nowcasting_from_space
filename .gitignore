@@ -25,6 +25,8 @@ data/processed/
 # Models / results
 models/*.pt
 models/*.pkl
+models/*.onnx
+models/*.onnx.data
 results/predictions/
 
 # macOS

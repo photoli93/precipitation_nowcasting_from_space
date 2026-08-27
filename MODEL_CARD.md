@@ -1,6 +1,6 @@
 # Model Card: Satellite Precipitation Nowcasting (ConvLSTM + U-Net)
 
-**Version:** as of Round 19 (see `notebooks/00_project_history_strategy.md` for full history, local-only/gitignored)
+**Version:** as of Round 26 (see `notebooks/00_project_history_strategy.md` for full history, local-only/gitignored)
 **Author:** Olivier Liu
 **Status:** portfolio / research project — **not validated for operational deployment**
 
@@ -98,23 +98,41 @@ The training loss (`weighted_mse_loss`, meant to up-weight rare heavy-rain pixel
 
 **Residual, unresolved risk:** a model calibrated on the CO2 cue for its training regions' climates has no guarantee that calibration holds for a genuinely new climate at deployment.
 
-## 9. Known limitations, summarized
+## 9. Deployment & monitoring
+
+**ONNX export and TensorRT (Rounds 21-22).** Exported to ONNX (opset 18), verified numerically against the PyTorch model (max abs diff within tolerance), then benchmarked. FP32/FP16 TensorRT engines built and benchmarked on a real Jetson Orin Nano — FP16 ~5.2x faster than the Mac CPU baseline. Sustained-load validation (60s, `tegrastats` + `trtexec`'s own stats measured in parallel, independently) confirmed no thermal throttling. ONNX-vs-TensorRT-FP16 accuracy verified via `polygraphy`.
+
+**Streaming simulation (Round 23).** `src/simulate_streaming_inference.py` reconstructs the true individual-frame stream (not the pre-packaged training windows) and runs real-time-style inference with a rolling buffer. Input-data monitoring (per-frame raw stats) caught a real corrupted frame organically, before the resulting bad prediction printed — a genuine, not staged, validation of the monitoring.
+
+**Data-drift detection (Rounds 24-26).** `src/drift_detection.py` — KS-test (primary), PSI (secondary), Wasserstein distance (complementary magnitude signal), computed per band against a precomputed, stratified reference sample (`src/build_drift_reference.py`) built from training-only locations. Fixed a real methodological bug along the way: comparing raw pixels directly violates the independence assumption every method relies on (neighboring pixels are spatially correlated, not independent draws) — confirmed via a controlled synthetic experiment, fixed by reducing each frame to one summary value per band before comparison. Wired into the live streaming buffer, checking periodically once the rolling window fills and printing an explicit "flag for investigation, not automatic action" alert rather than any automated response.
+
+**PSI threshold empirically calibrated (Round 26).** PSI's initial thresholds (0.1/0.25) were an unvalidated import from banking/credit-risk practice. 100 repeated, composition-matched no-drift resampling trials showed the borrowed 0.25 threshold had a **57-74% false-positive rate** at this project's actual sample size (n=30 reference / n=20 incoming) — replaced with domain-calibrated per-band thresholds in the live system; the banking convention is kept only as an explicit comparison baseline, not deleted.
+
+**What's still open here, named rather than silently left out:**
+- No prediction monitoring (tracking the model's own output distribution over time — distinct from input-data drift).
+- No held-out-in-time testing — every evaluation, including all drift-detection tests, uses data from within the training period; "the future" has never actually been simulated.
+- Drift detection has only been validated against cross-location differences and a synthetic perturbation, not genuine temporal drift within one location over real time — the actual failure mode it exists to catch in deployment.
+- A real, unresolved tension: the reference sample is deliberately stratified 50/50 rainy/clear for representativeness, while real incoming data would follow its natural, mostly-clear base rate — reference and live composition won't actually match by design.
+- No formal fault-injection test suite (Round 23's catch was organic, not constructed), no long-running soak test, no packaged reproducible deployment bundle, no ground-truth follow-up mechanism (retroactively scoring a "deployed" prediction once real IMERG data for that time/place is later published).
+
+## 10. Known limitations, summarized
 
 1. **Heavy-rain detection is far from adequate even after the fix** (mean POD 0.189) — see Section 6. The single biggest reason this model is not deployment-ready.
 2. **Uneven benefit from the loss fix** — very dry, heavy-rain-scarce regions (e.g. friuli_venezia_giulia) show no improvement, reproduced independently across two different experiments.
 3. **The fix's verification has a real, named gap** — no matched k-fold comparison against the old loss exists; confidence is reasonable but not exhaustively proven.
 4. **No aleatoric uncertainty.**
 5. **Largest bias (systematic under-prediction) occurs in the wettest, highest-flood-risk region** (central_vietnam) — general property of the loss family, not fully resolved.
-6. **Not tested on a genuinely unseen climate/region** — all evaluation, including k-fold, stays within the ~20 training-adjacent locations.
+6. **Not tested on a genuinely unseen climate/region, nor on genuinely future-in-time data** — all evaluation, including k-fold and every drift-detection test, stays within the ~20 training-adjacent locations and the training time period.
 7. **Small validation samples for the heaviest rain events at some locations** (e.g. gaza_province: 4,499 heavy-rain pixels) — statistical confidence at the extreme tail is limited.
 8. **Training-data volume imbalance across satellites** (10,272-17,222 rows) never isolated as its own variable.
+9. **Drift detection is unvalidated against real temporal drift**, and its reference sample's composition doesn't match real incoming data's natural composition by design — see Section 9.
 
-## 10. Ethical considerations
+## 11. Ethical considerations
 
 The competition's own motivation is equitable flash-flood early warning for regions with thin ground-based weather infrastructure — often the same regions with the least alternative means of warning. Section 5 found no evidence of *discriminatory* treatment by region/satellite in continuous-error terms. However, Section 6 is the more operationally important finding for this equity goal: **the model's core weakness (heavy-rain detection) directly undermines the use case it would need to serve for exactly the populations the competition is motivated by** — this is a limitation of capability, not of fairness in the narrow technical sense, but it matters more in practice.
 
-## 11. Recommendations for anyone extending this work
+## 12. Recommendations for anyone extending this work
 
 - Do not deploy for real warning use without closing the heavy-rain-detection gap (Section 6) substantially further.
-- If pursuing operational use, prioritize: (a) the missing old-loss k-fold comparison, (b) a targeted investigation/fix for the friuli_venezia_giulia-style failure mode, (c) aleatoric uncertainty, (d) evaluation on at least one genuinely held-out climate/region.
+- If pursuing operational use, prioritize: (a) the missing old-loss k-fold comparison, (b) a targeted investigation/fix for the friuli_venezia_giulia-style failure mode, (c) aleatoric uncertainty, (d) evaluation on at least one genuinely held-out climate/region, (e) evaluation on genuinely held-out-in-time data, (f) prediction monitoring and resolving the reference/live composition mismatch (Section 9).
 - See `notebooks/00_project_history_strategy.md` (local, gitignored) for the full experimental history, including negative and inconclusive results.

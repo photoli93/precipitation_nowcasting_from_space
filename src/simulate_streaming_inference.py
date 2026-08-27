@@ -12,9 +12,52 @@ from src.data.band_alignment import BAND_ALIGNMENT
 from src.data.io import exclude_known_bad_rows, load_annotations, read_raster
 from src.data.preprocessing import resize_to_target, standardize_input
 from src.data.split import split_by_location
+from src.drift_detection import compute_drift_metrics, load_calibrated_psi_thresholds
 from src.train import build_model
 
 RUN_NAME = "convlstm_unet_raw_mm_weight"
+N_DRIFT_WINDOW = 20  # rolling per-band-mean buffer size, matches
+                      # test_drift_detection_real_data.py's N_INCOMING_WINDOW
+DRIFT_CHECK_INTERVAL = 10  # ticks between re-checks once the buffer is first full -
+                            # not every tick, a check is only informative once the
+                            # buffer has turned over some genuinely new frames
+
+def load_drift_reference(satellite: str, processed_dir: str):
+    """Loads the precomputed reference sample (src/build_drift_reference.py) if one
+    exists and matches this stream's satellite - reference is GOES-only so far, so a
+    Himawari/Meteosat stream has no baseline to check against yet."""
+    ref_path = Path(processed_dir) / "drift_reference.json"
+    if not ref_path.exists():
+        print(f"no drift reference found at {ref_path} - run `python -m src.build_drift_reference` first. "
+              "Skipping drift detection for this run.\n")
+        return None
+    with open(ref_path) as f:
+        ref = json.load(f)
+    if ref["satellite"] != satellite:
+        print(f"drift reference is for satellite={ref['satellite']!r}, this stream is "
+              f"satellite={satellite!r} - no baseline for this satellite yet. Skipping drift detection.\n")
+        return None
+    ref["reference_means"] = np.array(ref["reference_means"])  # (n_ref_frames, n_bands)
+    return ref
+
+def run_drift_check(drift_buffer: deque, reference: dict, calibrated_psi_thresholds: dict | None) -> dict:
+    """KS-test per band (primary, per drift_detection.compute_drift_metrics's own
+    ranking) against the rolling incoming window. PSI uses the domain-calibrated
+    per-band thresholds (Round 26) when available for this band, falling back to the
+    banking-convention defaults otherwise. Returns {band: metrics}."""
+    incoming = np.array(drift_buffer)  # (n_incoming_frames, n_bands)
+    results = {}
+    for band_idx, band_name in enumerate(reference["band_labels"]):
+        ref_values = reference["reference_means"][:, band_idx]
+        inc_values = incoming[:, band_idx]
+        band_thresholds = (calibrated_psi_thresholds or {}).get(band_name)
+        results[band_name] = compute_drift_metrics(
+            ref_values,
+            inc_values,
+            psi_moderate_threshold=band_thresholds["moderate"] if band_thresholds else None,
+            psi_significant_threshold=band_thresholds["significant"] if band_thresholds else None,
+        )
+    return results
 
 def load_and_preprocess_frame(filepath, stats, alignment, num_bands, target_size):
     """Same per-frame logic as PrecipitationDataset.__getitem__'s loop, applied to one
@@ -24,16 +67,24 @@ def load_and_preprocess_frame(filepath, stats, alignment, num_bands, target_size
         missing = num_bands - arr.shape[0]
         pad = np.zeros((missing, arr.shape[1], arr.shape[2]), dtype=arr.dtype)
         arr = np.concatenate([arr, pad], axis=0)
-    # input-data monitoring: per-band stats on the RAW frame, before alignment/standardization -
-    # this is what a real deployment would compare against norm_stats.json for drift detection
+    # canonical band order BEFORE computing stats - matches how norm_stats.json is reindexed
+    # for use (see `stats` below) and how the drift-detection reference sample is built
+    # (frame_band_means() in test_drift_detection_real_data.py), so band N here means the
+    # same physical channel as band N on both sides of any future comparison
+    arr = arr[alignment]
+    # input-data monitoring: single-frame corruption check (unchanged in spirit from before -
+    # reordering channels doesn't change these aggregate values)
     raw_stats = {
         "mean": float(arr.mean()), "std": float(arr.std()),
         "min": float(arr.min()), "max": float(arr.max()),
     }
-    arr = arr[alignment]
+    # one mean per band, canonical order - the sampling unit drift detection needs (a single
+    # frame's raw pixels aren't independent draws, see drift_detection.py's docstring); the
+    # caller pools these across a rolling window rather than judging drift on one frame alone
+    band_means = arr.reshape(arr.shape[0], -1).mean(axis=1)
     arr = resize_to_target(arr, target_size)
     arr = standardize_input(arr, stats["mean"], stats["std"])
-    return arr, raw_stats
+    return arr, raw_stats, band_means
 
 def run_simulation(location: str, tick_interval: float, max_ticks: int):
     cfg = load_config()
@@ -46,6 +97,12 @@ def run_simulation(location: str, tick_interval: float, max_ticks: int):
     if loc_df.empty:
         raise ValueError(f"no val rows for location={location}")
     satellite = loc_df["satellite_target"].iloc[0]
+    drift_reference = load_drift_reference(satellite, cfg["paths"]["processed_dir"])
+    calibrated_psi_thresholds = load_calibrated_psi_thresholds()
+    if drift_reference is not None:
+        print(
+            f"PSI thresholds: {'domain-calibrated (Round 26)' if calibrated_psi_thresholds else 'banking-convention default (0.1/0.25) - run src.calibrate_psi_threshold to calibrate'}\n"
+        )
 
     with open(Path(cfg["paths"]["processed_dir"]) / "norm_stats.json") as f:
         raw_norm_stats = json.load(f)
@@ -86,17 +143,43 @@ def run_simulation(location: str, tick_interval: float, max_ticks: int):
 
     num_input_frames = cfg["data"]["num_input_frames"]
     buffer = deque(maxlen=num_input_frames)
+    drift_buffer = deque(maxlen=N_DRIFT_WINDOW)
+    drift_buffer_announced = False
+    last_drift_check_tick = None
     num_predictions = 0
     self_check_rmses = []
 
     for tick, fname in enumerate(stream_frames):
-        arr, raw_stats = load_and_preprocess_frame(sat_dir / fname, stats, alignment, num_bands, target_size)
+        arr, raw_stats, band_means = load_and_preprocess_frame(
+            sat_dir / fname, stats, alignment, num_bands, target_size
+        )
         buffer.append((fname, arr))
+        drift_buffer.append(band_means)
 
         print(
             f"tick {tick:4d}  frame={fname}  raw mean={raw_stats['mean']:.2f} std={raw_stats['std']:.2f} "
-            f"min={raw_stats['min']:.1f} max={raw_stats['max']:.1f}"
+            f"min={raw_stats['min']:.1f} max={raw_stats['max']:.1f}  "
+            f"band-means range=[{band_means.min():.2f}, {band_means.max():.2f}]"
         )
+
+        if len(drift_buffer) == drift_buffer.maxlen:
+            if not drift_buffer_announced:
+                print(f"    drift-detection buffer full ({drift_buffer.maxlen} frames, per-band means)")
+                drift_buffer_announced = True
+            # re-check periodically once full, not every tick - a check is only informative
+            # once the window has turned over some genuinely new frames since the last one
+            due_for_check = last_drift_check_tick is None or (tick - last_drift_check_tick) >= DRIFT_CHECK_INTERVAL
+            if drift_reference is not None and due_for_check:
+                drift_results = run_drift_check(drift_buffer, drift_reference, calibrated_psi_thresholds)
+                flagged = [b for b, m in drift_results.items() if m["ks_drift_flag"]]
+                if flagged:
+                    print(
+                        f"    DRIFT ALERT (KS p<0.05, n={len(drift_buffer)}): {len(flagged)}/{len(drift_results)} "
+                        f"bands flagged - {', '.join(flagged)} - flag for investigation, not automatic action"
+                    )
+                else:
+                    print(f"    drift check: no bands flagged (KS p>=0.05, n={len(drift_buffer)})")
+                last_drift_check_tick = tick
 
         if len(buffer) == num_input_frames:
             x = np.concatenate([a for _, a in buffer], axis=0)

@@ -1,0 +1,350 @@
+{
+  "reference_size": 30,
+  "incoming_window_size": 20,
+  "reference_locations": [
+    "atlantic_coast",
+    "ecuador",
+    "jamaica"
+  ],
+  "calibrated_thresholds_available": true,
+  "by_band": {
+    "blue_vis_0.47um": {
+      "no-drift": {
+        "psi": 0.4411781155511362,
+        "psi_interpretation": "no significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.472051119339068,
+        "psi_significant_threshold_used": 3.1948502608180793,
+        "ks_statistic": 0.25,
+        "ks_pvalue": 0.39947710597025404,
+        "ks_drift_flag": false,
+        "wasserstein_distance": 4.868319836359671,
+        "psi_bank_flag": true
+      },
+      "drifted": {
+        "psi": 6.608773849919528,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.472051119339068,
+        "psi_significant_threshold_used": 3.1948502608180793,
+        "ks_statistic": 0.4,
+        "ks_pvalue": 0.03452032044186146,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 36.28764304341164,
+        "psi_bank_flag": true
+      }
+    },
+    "red_vis_0.64um": {
+      "no-drift": {
+        "psi": 0.23017840463539596,
+        "psi_interpretation": "no significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.4264045394223897,
+        "psi_significant_threshold_used": 2.6907668780263054,
+        "ks_statistic": 0.21666666666666667,
+        "ks_pvalue": 0.5788675758823734,
+        "ks_drift_flag": false,
+        "wasserstein_distance": 3.8287686736079665,
+        "psi_bank_flag": false
+      },
+      "drifted": {
+        "psi": 6.608773849919528,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.4264045394223897,
+        "psi_significant_threshold_used": 2.6907668780263054,
+        "ks_statistic": 0.5333333333333333,
+        "ks_pvalue": 0.0013473679457084095,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 32.157836953294854,
+        "psi_bank_flag": true
+      }
+    },
+    "veg_nir_0.86um": {
+      "no-drift": {
+        "psi": 0.3801372705378889,
+        "psi_interpretation": "no significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.389659197859369,
+        "psi_significant_threshold_used": 2.553463472352323,
+        "ks_statistic": 0.25,
+        "ks_pvalue": 0.39947710597025404,
+        "ks_drift_flag": false,
+        "wasserstein_distance": 5.61171386415841,
+        "psi_bank_flag": true
+      },
+      "drifted": {
+        "psi": 6.799963433100014,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.389659197859369,
+        "psi_significant_threshold_used": 2.553463472352323,
+        "ks_statistic": 0.5,
+        "ks_pvalue": 0.003356115391389148,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 37.61162458730992,
+        "psi_bank_flag": true
+      }
+    },
+    "snow_ice_1.6um": {
+      "no-drift": {
+        "psi": 0.5311269635671543,
+        "psi_interpretation": "no significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.4954410053788743,
+        "psi_significant_threshold_used": 2.718337654772353,
+        "ks_statistic": 0.21666666666666667,
+        "ks_pvalue": 0.5788675758823734,
+        "ks_drift_flag": false,
+        "wasserstein_distance": 5.0224527605921905,
+        "psi_bank_flag": true
+      },
+      "drifted": {
+        "psi": 8.748243584934885,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.4954410053788743,
+        "psi_significant_threshold_used": 2.718337654772353,
+        "ks_statistic": 0.6666666666666666,
+        "ks_pvalue": 1.622329255244424e-05,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 33.25118579640486,
+        "psi_bank_flag": true
+      }
+    },
+    "cloud_particle_2.2um": {
+      "no-drift": {
+        "psi": 0.23017840463539596,
+        "psi_interpretation": "no significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.43711535758386,
+        "psi_significant_threshold_used": 2.5813326292143337,
+        "ks_statistic": 0.25,
+        "ks_pvalue": 0.39947710597025404,
+        "ks_drift_flag": false,
+        "wasserstein_distance": 3.1893139178109746,
+        "psi_bank_flag": false
+      },
+      "drifted": {
+        "psi": 8.748243584934885,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.43711535758386,
+        "psi_significant_threshold_used": 2.5813326292143337,
+        "ks_statistic": 0.7,
+        "ks_pvalue": 4.3175729512873015e-06,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 28.522820079090586,
+        "psi_bank_flag": true
+      }
+    },
+    "swir_window_3.9um": {
+      "no-drift": {
+        "psi": 4.441144559977232,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.370313888423734,
+        "psi_significant_threshold_used": 2.4001295394518425,
+        "ks_statistic": 0.4,
+        "ks_pvalue": 0.03452032044186146,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 20.883523632278727,
+        "psi_bank_flag": true
+      },
+      "drifted": {
+        "psi": 11.512926298303144,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.370313888423734,
+        "psi_significant_threshold_used": 2.4001295394518425,
+        "ks_statistic": 1.0,
+        "ks_pvalue": 4.243652513534888e-14,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 74.75349514878113,
+        "psi_bank_flag": true
+      }
+    },
+    "wv_upper_6.2um": {
+      "no-drift": {
+        "psi": 2.288498990465446,
+        "psi_interpretation": "no significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.5371185694192877,
+        "psi_significant_threshold_used": 4.200859392089758,
+        "ks_statistic": 0.3333333333333333,
+        "ks_pvalue": 0.11901288467516954,
+        "ks_drift_flag": false,
+        "wasserstein_distance": 16.595283604111128,
+        "psi_bank_flag": true
+      },
+      "drifted": {
+        "psi": 11.512926298303144,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.5371185694192877,
+        "psi_significant_threshold_used": 4.200859392089758,
+        "ks_statistic": 0.9666666666666667,
+        "ks_pvalue": 8.911670278423261e-13,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 102.84479248485377,
+        "psi_bank_flag": true
+      }
+    },
+    "wv_lower_7.3um": {
+      "no-drift": {
+        "psi": 4.514249707078642,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.3872920634309973,
+        "psi_significant_threshold_used": 2.5020157413959296,
+        "ks_statistic": 0.43333333333333335,
+        "ks_pvalue": 0.016934452358394424,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 20.62354509330516,
+        "psi_bank_flag": true
+      },
+      "drifted": {
+        "psi": 11.512926298303144,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.3872920634309973,
+        "psi_significant_threshold_used": 2.5020157413959296,
+        "ks_statistic": 1.0,
+        "ks_pvalue": 4.243652513534888e-14,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 90.06428080411784,
+        "psi_bank_flag": true
+      }
+    },
+    "cloud_phase_8.6um": {
+      "no-drift": {
+        "psi": 2.4226173165213702,
+        "psi_interpretation": "moderate shift - worth investigating (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.30928629945,
+        "psi_significant_threshold_used": 2.557507581593416,
+        "ks_statistic": 0.35,
+        "ks_pvalue": 0.08926848744392459,
+        "ks_drift_flag": false,
+        "wasserstein_distance": 28.764163439129486,
+        "psi_bank_flag": true
+      },
+      "drifted": {
+        "psi": 11.512926298303144,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.30928629945,
+        "psi_significant_threshold_used": 2.557507581593416,
+        "ks_statistic": 1.0,
+        "ks_pvalue": 4.243652513534888e-14,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 66.06093422530725,
+        "psi_bank_flag": true
+      }
+    },
+    "ozone_9.6um": {
+      "no-drift": {
+        "psi": 2.2479562792083914,
+        "psi_interpretation": "no significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.3103038705372594,
+        "psi_significant_threshold_used": 2.390462614122883,
+        "ks_statistic": 0.36666666666666664,
+        "ks_pvalue": 0.06610471842752416,
+        "ks_drift_flag": false,
+        "wasserstein_distance": 27.852446221685693,
+        "psi_bank_flag": true
+      },
+      "drifted": {
+        "psi": 11.512926298303144,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.3103038705372594,
+        "psi_significant_threshold_used": 2.390462614122883,
+        "ks_statistic": 1.0,
+        "ks_pvalue": 4.243652513534888e-14,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 65.57082809382493,
+        "psi_bank_flag": true
+      }
+    },
+    "ir_window_10.4um": {
+      "no-drift": {
+        "psi": 2.4226173165213702,
+        "psi_interpretation": "moderate shift - worth investigating (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.4013131066660285,
+        "psi_significant_threshold_used": 2.5558121606925046,
+        "ks_statistic": 0.35,
+        "ks_pvalue": 0.08926848744392459,
+        "ks_drift_flag": false,
+        "wasserstein_distance": 29.978580051305265,
+        "psi_bank_flag": true
+      },
+      "drifted": {
+        "psi": 11.512926298303144,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.4013131066660285,
+        "psi_significant_threshold_used": 2.5558121606925046,
+        "ks_statistic": 1.0,
+        "ks_pvalue": 4.243652513534888e-14,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 68.47724963533022,
+        "psi_bank_flag": true
+      }
+    },
+    "split_window_12.3um": {
+      "no-drift": {
+        "psi": 2.4226173165213702,
+        "psi_interpretation": "moderate shift - worth investigating (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.3050398152433313,
+        "psi_significant_threshold_used": 4.161441707425278,
+        "ks_statistic": 0.35,
+        "ks_pvalue": 0.08926848744392459,
+        "ks_drift_flag": false,
+        "wasserstein_distance": 31.08987223982697,
+        "psi_bank_flag": true
+      },
+      "drifted": {
+        "psi": 11.512926298303144,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.3050398152433313,
+        "psi_significant_threshold_used": 4.161441707425278,
+        "ks_statistic": 1.0,
+        "ks_pvalue": 4.243652513534888e-14,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 73.21862079372265,
+        "psi_bank_flag": true
+      }
+    },
+    "co2_13.3um": {
+      "no-drift": {
+        "psi": 2.4954410053788743,
+        "psi_interpretation": "moderate shift - worth investigating (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.3614229954297543,
+        "psi_significant_threshold_used": 2.5538663971505406,
+        "ks_statistic": 0.4,
+        "ks_pvalue": 0.03452032044186146,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 30.78051322032761,
+        "psi_bank_flag": true
+      },
+      "drifted": {
+        "psi": 11.512926298303144,
+        "psi_interpretation": "significant shift (domain-calibrated threshold)",
+        "psi_n_bins_used": 6,
+        "psi_moderate_threshold_used": 2.3614229954297543,
+        "psi_significant_threshold_used": 2.5538663971505406,
+        "ks_statistic": 1.0,
+        "ks_pvalue": 4.243652513534888e-14,
+        "ks_drift_flag": true,
+        "wasserstein_distance": 67.30764716731217,
+        "psi_bank_flag": true
+      }
+    }
+  }
+}

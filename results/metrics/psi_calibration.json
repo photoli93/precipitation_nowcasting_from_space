@@ -1,0 +1,138 @@
+{
+  "n_repetitions": 100,
+  "n_reference_frames": 30,
+  "n_incoming_frames": 20,
+  "n_bins": 6,
+  "calibration_percentile": 95,
+  "note": "incoming window composition-matched to reference (50/50 rainy/clear) - isolates pure sampling noise, does not calibrate for reference-vs-live composition mismatch (see module docstring)",
+  "by_band": {
+    "blue_vis_0.47um": {
+      "psi_p50": 0.37883212351803575,
+      "psi_p90": 2.472051119339068,
+      "psi_p95": 3.1948502608180793,
+      "psi_p99": 4.40516183862438,
+      "old_threshold_0.25_false_positive_rate": 0.74,
+      "calibrated_threshold_p95": 3.1948502608180793
+    },
+    "red_vis_0.64um": {
+      "psi_p50": 0.4425506356874356,
+      "psi_p90": 2.4264045394223897,
+      "psi_p95": 2.6907668780263054,
+      "psi_p99": 4.303524471983323,
+      "old_threshold_0.25_false_positive_rate": 0.71,
+      "calibrated_threshold_p95": 2.6907668780263054
+    },
+    "veg_nir_0.86um": {
+      "psi_p50": 0.38209856024308186,
+      "psi_p90": 2.389659197859369,
+      "psi_p95": 2.553463472352323,
+      "psi_p99": 4.16502662978353,
+      "old_threshold_0.25_false_positive_rate": 0.68,
+      "calibrated_threshold_p95": 2.553463472352323
+    },
+    "snow_ice_1.6um": {
+      "psi_p50": 0.3801372705378889,
+      "psi_p90": 2.4954410053788743,
+      "psi_p95": 2.718337654772353,
+      "psi_p99": 4.424111352981045,
+      "old_threshold_0.25_false_positive_rate": 0.72,
+      "calibrated_threshold_p95": 2.718337654772353
+    },
+    "cloud_particle_2.2um": {
+      "psi_p50": 0.34657167362549335,
+      "psi_p90": 2.43711535758386,
+      "psi_p95": 2.5813326292143337,
+      "psi_p99": 4.332533099493759,
+      "old_threshold_0.25_false_positive_rate": 0.65,
+      "calibrated_threshold_p95": 2.5813326292143337
+    },
+    "swir_window_3.9um": {
+      "psi_p50": 0.3234679035099767,
+      "psi_p90": 2.370313888423734,
+      "psi_p95": 2.4001295394518425,
+      "psi_p99": 4.385861815663108,
+      "old_threshold_0.25_false_positive_rate": 0.68,
+      "calibrated_threshold_p95": 2.4001295394518425
+    },
+    "wv_upper_6.2um": {
+      "psi_p50": 0.31307810750992654,
+      "psi_p90": 2.5371185694192877,
+      "psi_p95": 4.200859392089758,
+      "psi_p99": 4.3122466185706525,
+      "old_threshold_0.25_false_positive_rate": 0.59,
+      "calibrated_threshold_p95": 4.200859392089758
+    },
+    "wv_lower_7.3um": {
+      "psi_p50": 0.35870149701146226,
+      "psi_p90": 2.3872920634309973,
+      "psi_p95": 2.5020157413959296,
+      "psi_p99": 4.363464525302157,
+      "old_threshold_0.25_false_positive_rate": 0.68,
+      "calibrated_threshold_p95": 2.5020157413959296
+    },
+    "cloud_phase_8.6um": {
+      "psi_p50": 0.3268085543685393,
+      "psi_p90": 2.30928629945,
+      "psi_p95": 2.557507581593416,
+      "psi_p99": 4.297817983418685,
+      "old_threshold_0.25_false_positive_rate": 0.62,
+      "calibrated_threshold_p95": 2.557507581593416
+    },
+    "ozone_9.6um": {
+      "psi_p50": 0.3234679035099767,
+      "psi_p90": 2.3103038705372594,
+      "psi_p95": 2.390462614122883,
+      "psi_p99": 4.332325303573756,
+      "old_threshold_0.25_false_positive_rate": 0.6,
+      "calibrated_threshold_p95": 2.390462614122883
+    },
+    "ir_window_10.4um": {
+      "psi_p50": 0.3268085543685393,
+      "psi_p90": 2.4013131066660285,
+      "psi_p95": 2.5558121606925046,
+      "psi_p99": 4.404420755542685,
+      "old_threshold_0.25_false_positive_rate": 0.58,
+      "calibrated_threshold_p95": 2.5558121606925046
+    },
+    "split_window_12.3um": {
+      "psi_p50": 0.2981086924451549,
+      "psi_p90": 2.3050398152433313,
+      "psi_p95": 4.161441707425278,
+      "psi_p99": 4.493741439348493,
+      "old_threshold_0.25_false_positive_rate": 0.57,
+      "calibrated_threshold_p95": 4.161441707425278
+    },
+    "co2_13.3um": {
+      "psi_p50": 0.3638627084532642,
+      "psi_p90": 2.3614229954297543,
+      "psi_p95": 2.5538663971505406,
+      "psi_p99": 4.290391580390804,
+      "old_threshold_0.25_false_positive_rate": 0.65,
+      "calibrated_threshold_p95": 2.5538663971505406
+    },
+    "extra_1": {
+      "psi_p50": 0.4171914246226138,
+      "psi_p90": 2.361451141254145,
+      "psi_p95": 2.4226173165213702,
+      "psi_p99": 4.3642755729514935,
+      "old_threshold_0.25_false_positive_rate": 0.63,
+      "calibrated_threshold_p95": 2.4226173165213702
+    },
+    "extra_2": {
+      "psi_p50": 0.35870149701146226,
+      "psi_p90": 2.3897878324523263,
+      "psi_p95": 2.548575447702394,
+      "psi_p99": 4.384834190473236,
+      "old_threshold_0.25_false_positive_rate": 0.7,
+      "calibrated_threshold_p95": 2.548575447702394
+    },
+    "extra_3": {
+      "psi_p50": 0.30515783758664244,
+      "psi_p90": 2.3649702824883967,
+      "psi_p95": 2.557507581593416,
+      "psi_p99": 4.40543316289433,
+      "old_threshold_0.25_false_positive_rate": 0.59,
+      "calibrated_threshold_p95": 2.557507581593416
+    }
+  }
+}

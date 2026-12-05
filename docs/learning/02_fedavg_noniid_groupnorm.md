@@ -45,7 +45,7 @@ Hsieh et al. show this is one of the main causes of accuracy loss with non-IID d
 
 GroupNorm splits the channels into groups and normalizes each group within a single sample. It never looks at other samples in the batch, so the result is the same whatever the batch size or the client. It has no running statistics, so it behaves the same in train() and eval().
 
-- `src/models/unet.py`, `DoubleConv`, lines 15 and 18: the two `nn.BatchNorm2d(out_channels)` to replace with `nn.GroupNorm(8, out_channels)`.
+- `src/models/unet.py`, `DoubleConv`: the two normalization layers now come from `make_norm(norm, channels, num_groups)`, which returns `nn.BatchNorm2d` or `nn.GroupNorm(8, channels)` depending on `model.norm` in `configs/config.yaml`. The default stays `batch` so existing checkpoints still load; GroupNorm runs set it explicitly (`src/train_groupnorm.py`, `src/federated/`).
 - Channel counts with `base_filters: 32` and `depth: 3`: 32, 64, 128, 256. All divisible by 8, so 8 groups work everywhere.
 - Why 8 and not the paper's default of 32: my first layer has only 32 channels, so 32 groups would mean one channel per group, which is InstanceNorm. With 8 groups, each group has 4 channels in the first layer and 32 in the last.
 - `src/models/convlstm.py`: no normalization layer, nothing to change.
@@ -59,3 +59,5 @@ GroupNorm splits the channels into groups and normalizes each group within a sin
 - **Running statistics**: the moving averages of mean and variance that BatchNorm keeps during training and uses at inference.
 - **GroupNorm**: normalizes groups of channels within each sample; independent of the batch, no running statistics.
 - **LayerNorm / InstanceNorm**: the two extreme cases of GroupNorm, with one group or one group per channel.
+- **Pseudo-gradient**: the difference between the current global model and the average of the client models, `w_global - mean(w_clients)`. It points in the direction the clients moved, so the server can treat it like a gradient (this is what FedAdam optimizes, see note 01).
+- **Server-side (centralized) evaluation**: in this project's simulation, the server scores the global model after every round on the same 7 validation locations as the centralized baseline, so the RMSEs are directly comparable. In a real deployment the server has no data and evaluation runs on the clients.

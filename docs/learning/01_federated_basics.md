@@ -75,5 +75,3 @@ These are complementary. Secure aggregation hides individual updates from the se
 ### Tools
 - **Flower**: open-source Python framework to build federated learning systems (client, strategy, server).
 - **NVIDIA FLARE**: NVIDIA's open-source federated learning framework, widely used in healthcare.
-
-<!-- To revise on Dec 6 after reading "Deep Leakage from Gradients" -->

@@ -2,20 +2,40 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+def make_norm(norm: str, num_channels: int, num_groups: int = 8) -> nn.Module:
+    """Builds the normalization layer used inside DoubleConv.
+
+    "batch": BatchNorm2d normalizes each channel with statistics of the whole batch and
+    keeps running averages for inference. Fine for centralized training, but in federated
+    learning each client's batch statistics reflect its own data distribution, so the
+    averaged running stats match no client (Hsieh et al. 2020, "The Non-IID Data Quagmire").
+    "group": GroupNorm normalizes groups of channels within each sample, so it never depends
+    on the batch or the client, and behaves the same in train() and eval() (Wu & He 2018).
+    """
+    if norm == "batch":
+        return nn.BatchNorm2d(num_channels)
+    if norm == "group":
+        if num_channels % num_groups != 0:
+            raise ValueError(f"GroupNorm needs num_channels ({num_channels}) divisible by num_groups ({num_groups})")
+        return nn.GroupNorm(num_groups, num_channels)
+    raise ValueError(f"unknown norm: {norm} (expected 'batch' or 'group')")
+
 class DoubleConv(nn.Module):
-    """(Convolution => BatchNorm => ReLU) * 2, optionally followed by dropout."""
-    # Modern DoubleConv variant (adds BatchNorm, not present in the original 2015 paper)
-    def __init__(self, in_channels: int, out_channels: int, dropout_rate: float = 0.0):
+    """(Convolution => Norm => ReLU) * 2, optionally followed by dropout."""
+    # Modern DoubleConv variant (adds normalization, not present in the original 2015 paper)
+    def __init__(
+        self, in_channels: int, out_channels: int, dropout_rate: float = 0.0, norm: str = "batch", norm_groups: int = 8
+    ):
         super().__init__()
         layers = [
-            # bias=False because redundant, BatchNorm2d already has biases
+            # bias=False because redundant, both BatchNorm2d and GroupNorm already have biases
             nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1, bias=False),
-            # BatchNorm2d module scales values to have roughly zero mean and unit variance
+            # the norm layer scales values to have roughly zero mean and unit variance
             # to help training stability and speed
-            nn.BatchNorm2d(out_channels),
+            make_norm(norm, out_channels, norm_groups),
             nn.ReLU(inplace=True),
             nn.Conv2d(out_channels, out_channels, kernel_size=3, padding=1, bias=False),
-            nn.BatchNorm2d(out_channels),
+            make_norm(norm, out_channels, norm_groups),
             nn.ReLU(inplace=True),
         ]
         if dropout_rate > 0:
@@ -30,7 +50,14 @@ class DoubleConv(nn.Module):
 
 class UNet(nn.Module):
     def __init__(
-        self, in_channels: int, out_channels: int, base_filters: int, depth: int, dropout_rate: float = 0.0
+        self,
+        in_channels: int,
+        out_channels: int,
+        base_filters: int,
+        depth: int,
+        dropout_rate: float = 0.0,
+        norm: str = "batch",
+        norm_groups: int = 8,
     ):
         super().__init__()
 
@@ -44,14 +71,14 @@ class UNet(nn.Module):
         # encoder: no dropout here - these layers extract low-level features directly
         # from the raw input, where dropout tends to destabilize rather than regularize
         for _ in range(depth):
-            self.encoders.append(DoubleConv(channels, filters))
+            self.encoders.append(DoubleConv(channels, filters, norm=norm, norm_groups=norm_groups))
             self.pools.append(nn.MaxPool2d(2))
             channels = filters
             filters *= 2
 
         # bottleneck: dropout here targets the most abstract, redundant representations,
         # exactly where "don't rely on any single pathway" regularization helps most
-        self.bottleneck = DoubleConv(channels, filters, dropout_rate=dropout_rate)
+        self.bottleneck = DoubleConv(channels, filters, dropout_rate=dropout_rate, norm=norm, norm_groups=norm_groups)
 
         # decoder
         self.upsamples = nn.ModuleList()
@@ -66,7 +93,9 @@ class UNet(nn.Module):
             stage_dropout = dropout_rate if level < depth - 1 else 0.0
             # Input is `filters`, not filters // 2 — concatenating with the skip connection
             # in forward() doubles the channel count before this DoubleConv runs
-            self.decoders.append(DoubleConv(filters, filters // 2, dropout_rate=stage_dropout))
+            self.decoders.append(
+                DoubleConv(filters, filters // 2, dropout_rate=stage_dropout, norm=norm, norm_groups=norm_groups)
+            )
             filters //= 2
 
         self.final_conv = nn.Conv2d(filters, out_channels, kernel_size=1)

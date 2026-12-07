@@ -9,7 +9,7 @@ from src.config import load_config
 from src.data.dataset import PrecipitationDataset
 from src.data.io import exclude_known_bad_rows, load_annotations
 from src.data.split import split_by_location
-from src.train import build_model
+from src.train import build_model, norm_from_state_dict
 
 # WMO-style rain-intensity bands: light and heavy rain. Two thresholds instead of
 # one so the result isn't hostage to a single arbitrary cutoff choice.
@@ -75,9 +75,11 @@ def run_threshold_metrics(run_name: str | None = None):
     df = exclude_known_bad_rows(load_annotations(csv_path))
     _, val_df = split_by_location(df, cfg["split"]["val_locations"])
 
-    model = build_model(cfg).to(device)
     checkpoint_path = Path(cfg["paths"]["models_dir"]) / f"{run_name}_best.pt"
-    model.load_state_dict(torch.load(checkpoint_path, map_location=device))
+    state_dict = torch.load(checkpoint_path, map_location=device)
+    cfg["model"]["norm"] = norm_from_state_dict(state_dict)  # BatchNorm or GroupNorm checkpoint
+    model = build_model(cfg).to(device)
+    model.load_state_dict(state_dict)
     model.eval()
 
     # --- per-location ---

@@ -79,6 +79,13 @@ def make_server_app(num_rounds: int, local_epochs: int, strategy_name: str = "fe
             evaluate_fn=evaluate_global,
         )
 
+        # also keep the last-round model: best-RMSE selection favours models that hedge
+        # towards 0 mm on zero-inflated rain, so the final model is scored too (CSI).
+        # The "_final_best.pt" name lets threshold_metrics load it as run "<run_name>_final".
+        final_model_path = models_dir / f"{run_name}_final_best.pt"
+        model.load_state_dict(result.arrays.to_torch_state_dict())
+        torch.save(model.state_dict(), final_model_path)
+
         train_losses = {r: dict(m) for r, m in result.train_metrics_clientapp.items()}
         for entry in history:
             if entry["round"] in train_losses:
@@ -91,7 +98,7 @@ def make_server_app(num_rounds: int, local_epochs: int, strategy_name: str = "fe
             "local_epochs": local_epochs, "proximal_mu": proximal_mu if strategy_name == "fedprox" else None,
             "lr": cfg["train"]["lr"], "lr_decay": lr_decay, "lr_decay_every": lr_decay_every,
             "clients": CLIENT_SATELLITES, "best_val_rmse": best["val_rmse"], "best_round": best["round"],
-            "best_model_path": str(best_model_path), "history": history,
+            "best_model_path": str(best_model_path), "final_model_path": str(final_model_path), "history": history,
         }
         metrics_path = metrics_dir / f"{run_name}.json"
         metrics_path.write_text(json.dumps(summary, indent=2))

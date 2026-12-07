@@ -82,6 +82,17 @@ def make_val_loaders(cfg: dict, smoke_test: bool = False) -> dict[str, DataLoade
     return loaders
 
 
+def round_lr(base_lr: float, server_round: int, decay: float = 1.0, every: int = 0) -> float:
+    """Step learning-rate schedule over federated rounds: multiply base_lr by
+    `decay` every `every` rounds (every=0 means constant lr). Centralized training
+    halves its lr on plateaus via ReduceLROnPlateau, which a client cannot do on its
+    own since it never sees the global validation score - so the server fixes the
+    schedule up front and each client derives its lr from the round number."""
+    if every <= 0:
+        return base_lr
+    return base_lr * decay ** ((server_round - 1) // every)
+
+
 def train_local(model, loader, cfg: dict, device, local_epochs: int, lr: float, proximal_mu: float = 0.0) -> float:
     """Local training on one client, same objective as src/train.py (loss, Adam,
     weight decay, gradient clipping). With proximal_mu > 0 this is FedProx: the

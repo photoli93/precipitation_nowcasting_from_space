@@ -18,8 +18,10 @@ from src.federated.task import get_device, load_fl_config, make_val_loaders, new
 
 
 def make_server_app(num_rounds: int, local_epochs: int, strategy_name: str = "fedavg",
-                    proximal_mu: float = 0.01, smoke_test: bool = False) -> ServerApp:
-    run_name = f"federated_{strategy_name}_r{num_rounds}_e{local_epochs}" + ("_smoke" if smoke_test else "")
+                    proximal_mu: float = 0.01, smoke_test: bool = False,
+                    lr_decay: float = 1.0, lr_decay_every: int = 0) -> ServerApp:
+    run_name = (f"federated_{strategy_name}_r{num_rounds}_e{local_epochs}"
+                + ("_lrdecay" if lr_decay_every > 0 else "") + ("_smoke" if smoke_test else ""))
     app = ServerApp()
 
     @app.main()
@@ -72,6 +74,7 @@ def make_server_app(num_rounds: int, local_epochs: int, strategy_name: str = "fe
             initial_arrays=initial_arrays,
             num_rounds=num_rounds,
             train_config=ConfigRecord({"local-epochs": local_epochs, "lr": cfg["train"]["lr"],
+                                       "lr-decay": lr_decay, "lr-decay-every": lr_decay_every,
                                        "smoke-test": smoke_test}),
             evaluate_fn=evaluate_global,
         )
@@ -86,6 +89,7 @@ def make_server_app(num_rounds: int, local_epochs: int, strategy_name: str = "fe
         summary = {
             "run_name": run_name, "strategy": strategy_name, "num_rounds": num_rounds,
             "local_epochs": local_epochs, "proximal_mu": proximal_mu if strategy_name == "fedprox" else None,
+            "lr": cfg["train"]["lr"], "lr_decay": lr_decay, "lr_decay_every": lr_decay_every,
             "clients": CLIENT_SATELLITES, "best_val_rmse": best["val_rmse"], "best_round": best["round"],
             "best_model_path": str(best_model_path), "history": history,
         }

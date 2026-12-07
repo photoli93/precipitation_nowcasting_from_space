@@ -1,7 +1,7 @@
 import torch
 from flwr.app import ArrayRecord
 
-from src.federated.task import _synthetic_dataset, load_fl_config, new_model, train_local
+from src.federated.task import _synthetic_dataset, load_fl_config, new_model, round_lr, train_local
 
 
 def distance(model_a, model_b) -> float:
@@ -37,3 +37,8 @@ def test_fedprox_term_keeps_weights_closer_to_global_model():
         train_local(local, loader, cfg, torch.device("cpu"), local_epochs=2, lr=1e-3, proximal_mu=mu)
         drift[mu] = distance(local, global_model)
     assert drift[10.0] < drift[0.0]
+
+
+def test_round_lr_schedule():
+    assert round_lr(1e-3, 7) == 1e-3  # every=0: constant lr
+    assert [round_lr(1e-3, r, decay=0.5, every=5) for r in (1, 5, 6, 10, 11, 15)] == [1e-3, 1e-3, 5e-4, 5e-4, 2.5e-4, 2.5e-4]

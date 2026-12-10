@@ -3,6 +3,8 @@
 Predicting rainfall from geostationary satellite imagery for flash-flood early warning in regions without ground radar, from data exploration to a trustworthy-AI audit and a model benchmarked on a Jetson Orin Nano.
 
 > **Status (Oct 2026):** portfolio project, not a competition entry — the trustworthy-AI and deployment work (data pipeline through drift detection, 26 rounds) is complete. The headline limitation is still open: see [Limitations](#limitations).
+>
+> **Dec 2026:** the model is being extended to **federated learning** with Flower, one client per satellite, benchmarked against centralized and local-only training: see [Federated learning (in progress)](#federated-learning-in-progress).
 
 ## Problem
 
@@ -88,6 +90,16 @@ src/
                           data-drift monitoring - KS-test, PSI, Wasserstein
   generate_submission.py  real Solafune eval-set GeoTIFF predictions
   evaluate_ensemble.py    U-Net + ConvLSTM equal-weight ensemble check (negative result)
+  train_groupnorm.py      centralized GroupNorm run, same recipe as the BatchNorm reference
+  federated/
+    partition.py          one client per satellite, no example shared between clients
+    task.py               data loaders, local training (FedProx proximal term), lr schedule
+    client_app.py         Flower ClientApp: local training on one satellite's data
+    server_app.py         Flower ServerApp: FedAvg / FedProx, server-side evaluation, checkpoints
+    run_simulation.py     local simulation of the 3 clients (Ray backend)
+    train_local_only.py   local-only baseline, one model per satellite
+    compare_runs.py       per-satellite RMSE / CSI / FAR table across all runs
+docs/learning/            technical notes: project status, FedAvg basics, non-IID and GroupNorm, CAFEIN
 notebooks/
   01_exploration.ipynb              EDA
   00_project_history_strategy.md    round-by-round experiment log, 26 rounds (local only, gitignored)
@@ -101,7 +113,7 @@ MODEL_CARD.md             external-facing model card, Sections 1-12
 
 ## How to run
 
-Conda env, Python 3.10 (`environment.yml`): pytorch, torchvision, rasterio, gdal, scikit-learn, captum, onnx, onnxruntime, onnxscript.
+Conda env, Python 3.10 (`environment.yml`): pytorch, torchvision, rasterio, gdal, scikit-learn, captum, onnx, onnxruntime, onnxscript, flwr[simulation] 1.30 (the last Flower line supporting Python 3.10, the version on Jetson JetPack 6).
 
 ```bash
 # from the repo root, with the env activated
@@ -114,6 +126,13 @@ python -m src.integrated_gradients     # local spatial/band attribution
 python -m src.mc_dropout_inference     # epistemic uncertainty
 python -m src.export_onnx              # ONNX export + verification vs PyTorch
 python -m src.simulate_streaming_inference --location bahia_blanca   # rolling-buffer inference + drift checks
+
+# federated learning (run from a path without spaces: Ray workers break on them)
+python -m src.federated.run_simulation --smoke-test                                  # 2 rounds on random tensors, seconds
+python -m src.federated.run_simulation --strategy fedavg --lr-decay-every 5          # 15 rounds x 2 local epochs
+python -m src.federated.run_simulation --strategy fedprox --mu 0.01 --lr-decay-every 5
+python -m src.federated.train_local_only                                             # one model per satellite
+python -m src.federated.compare_runs                                                 # per-satellite comparison table
 ```
 
 Outputs: `results/metrics/*.json`, `results/figures/*.png`, checkpoints in `models/` (all gitignored).
@@ -121,6 +140,106 @@ Outputs: `results/metrics/*.json`, `results/figures/*.png`, checkpoints in `mode
 ## Edge deployment
 
 The loss-fix checkpoint exports to ONNX (opset 18, verified numerically against PyTorch, max abs. difference ~0.000002) and runs as FP32/FP16 TensorRT engines on a real Jetson Orin Nano: FP16 mean latency **0.86 ms**, ~5.2× faster than the Mac CPU baseline (4.47 ms), with no thermal throttling over a 60-second sustained-load test (confirmed via `tegrastats` and TensorRT's own stats, independently). `src/simulate_streaming_inference.py` reconstructs the true per-frame stream (not the pre-packaged training windows) and wires in live data-drift checks (KS-test primary, PSI/Wasserstein alongside) against a stratified reference sample. See `MODEL_CARD.md` Section 9 for the full deployment/monitoring writeup, including what's still open (no prediction/output monitoring, no held-out-in-time testing, no genuine temporal-drift test).
+
+## Federated learning (in progress)
+
+> **Status (Dec 2026):** federated training works **in simulation** and is benchmarked per client. Real deployment on hardware (Mac + NVIDIA Jetson), communication security and differential privacy are the next steps; see [Roadmap](#roadmap).
+
+**Question:** if each satellite operator kept its imagery on its own premises, could they still train one shared model, and would every operator gain from it?
+
+**Setup:** the model is trained with [Flower](https://flower.ai/) 1.30 (ClientApp / ServerApp, simulation engine), with **one client per satellite**. This is a natural, strongly non-IID split: different sensors and spectral bands (feature skew), different climates and rain intensities, and different data volumes (7,338 / 10,266 / 12,953 training samples for GOES / Himawari / Meteosat). Every model below is scored on the same 7 held-out validation locations, per satellite.
+
+```mermaid
+flowchart TB
+    subgraph server["Server: Flower ServerApp"]
+        direction LR
+        agg["Aggregation<br/>FedAvg / FedProx<br/>weighted by n_k"]
+        ev["Evaluation<br/>7 held-out locations,<br/>per satellite"]
+        agg --> ev
+    end
+    subgraph clients["Clients: data stays local"]
+        direction LR
+        goes["GOES<br/>ClientApp<br/>7,338 samples"]
+        him["Himawari<br/>ClientApp<br/>10,266 samples"]
+        met["Meteosat<br/>ClientApp<br/>12,953 samples"]
+        goes ~~~ him ~~~ met
+    end
+    server <-- "↓ global weights, lr, mu<br/>↑ local weights, n_k" --> clients
+    classDef srv fill:#dbe8f7,stroke:#1a4f8b,stroke-width:2px,color:#0b2545
+    classDef cli fill:#e3f3e6,stroke:#2e7d32,stroke-width:2px,color:#0f3d14
+    class agg,ev srv
+    class goes,him,met cli
+    style server fill:#f4f8fd,stroke:#1a4f8b,stroke-width:2px,color:#0b2545
+    style clients fill:#f3faf4,stroke:#2e7d32,stroke-width:2px,color:#0f3d14
+    linkStyle 0 stroke:#1a4f8b,stroke-width:2px
+```
+
+Raw imagery never leaves a client: only model weights and the number of training examples travel each round. 15 rounds × 2 local epochs, learning rate halved every 5 rounds.
+
+**Prerequisite, GroupNorm instead of BatchNorm:** BatchNorm running statistics are averaged across clients whose input distributions differ, which breaks FedAvg on non-IID data. Normalization is now configurable (`norm: batch | group` in `configs/config.yaml`). In centralized training, GroupNorm (8 groups) does not degrade the model and improves heavy-rain detection: val RMSE 1.106 / 1.137 over 2 seeds vs 1.172 for BatchNorm, heavy-rain CSI up from 0.095 to 0.19 on GOES and from 0.110 to 0.16-0.19 on Himawari, Meteosat unchanged (single-seed BatchNorm reference).
+
+### Results per satellite
+
+RMSE (mm/hr, lower is better), raw RMSE of each saved checkpoint, from `python -m src.federated.compare_runs`:
+
+| Model | GOES | Himawari | Meteosat | Overall |
+|---|---|---|---|---|
+| Predict zero | 1.605 | 1.759 | 0.817 | 1.386 |
+| Centralized, BatchNorm | 1.307 | 1.406 | 0.841 | 1.168 |
+| **Centralized, GroupNorm** (upper bound) | **1.225** | **1.347** | **0.766** | **1.098** |
+| FedAvg | 1.278 | 1.513 | 1.041 | 1.262 |
+| FedProx, mu = 0.01 | 1.281 | 1.526 | 1.021 | 1.260 |
+| **Local only** (each satellite alone, lower bound) | 1.293 | 1.352 | 0.809 | 1.135 |
+
+Heavy-rain CSI (≥ 7.5 mm/hr, higher is better) and false-alarm ratio:
+
+| Model | GOES CSI | Himawari CSI | Meteosat CSI | Meteosat FAR |
+|---|---|---|---|---|
+| Centralized, GroupNorm | **0.185** | 0.194 | 0.036 | 0.890 |
+| FedAvg | 0.115 | 0.036 | 0.070 | 0.903 |
+| FedProx, mu = 0.01 | 0.148 | 0.001 | **0.073** | 0.893 |
+| Local only | 0.182 | **0.218** | 0.011 | 0.933 |
+
+Full tables (CSI at 2.5 mm/hr, FAR for every model): [`results/metrics/federated_comparison.md`](results/metrics/federated_comparison.md).
+
+**What this says:**
+
+- **Pooling the data helps every operator:** centralized GroupNorm beats each satellite's local-only model on all three clients (overall RMSE 1.098 vs 1.135), so there is knowledge worth sharing across satellites.
+- **Plain FedAvg does not capture that gain on this non-IID split.** It ties local-only training on GOES and falls below it on Himawari (RMSE 1.51 vs 1.35, heavy-rain CSI 0.04 vs 0.22) and Meteosat (1.04 vs 0.81). One global model averaged across such different clients flattens Himawari's extreme rain and over-predicts rain in Meteosat's dry regions. FedProx with mu = 0.01 does not change this, which points to a conflict between the clients' objectives rather than client drift alone.
+- **The one federated gain is on rare events:** Meteosat alone almost never sees heavy rain (CSI 0.011) and reaches 0.07 when federated, at the cost of a 0.90 false-alarm ratio. Cross-evaluation also suggests GOES and Himawari behave like similar domains while Meteosat is an outlier (Himawari's local model scores well on GOES locations, Meteosat's scores near zero elsewhere), which motivates personalized or clustered federated learning as a next step.
+- **The learning rate mattered more than the algorithm:** with a constant learning rate, FedAvg's best model was its round-1 model, which almost never predicted heavy rain (heavy-rain CSI 0 on every satellite). A round-based decay fixed it.
+
+### Implemented vs planned
+
+| | Status |
+|---|---|
+| Flower 1.30 simulation, one client per satellite, leak-free partitioning (tested) | Done |
+| FedAvg and FedProx, round-based learning-rate decay, server-side evaluation per satellite | Done |
+| Centralized and local-only baselines, per-satellite comparison table | Done |
+| Configurable BatchNorm / GroupNorm, checkpoints of both kinds load automatically | Done |
+| Real deployment: Flower SuperLink on a Mac, SuperNodes on a Mac and an NVIDIA Jetson | Planned |
+| Round time, bytes exchanged, Mac vs Jetson training time, client disconnection | Planned |
+| Mutual TLS with a private certificate authority, SuperNode authentication | Planned |
+| Threat model | Planned |
+| Differential privacy: example-level (Opacus) and client-level (Flower), epsilon / accuracy trade-off | Planned |
+| Secure aggregation, personalization, FedAdam, homomorphic encryption | Backlog |
+
+### Roadmap
+
+| Target | Step |
+|---|---|
+| Dec 19, 2026 | First real federated round: 2 SuperNodes on a Mac (GOES, Himawari), 1 on a Jetson (Meteosat) |
+| Dec 20-22, 2026 | Performance and robustness measurements, mutual TLS, client authentication |
+| Dec 23-27, 2026 | Threat model, differential privacy experiments |
+| Dec 28, 2026 | Final write-up in this README and in `MODEL_CARD.md` |
+
+### Federated limitations
+
+- **Single seed for every federated run:** FedAvg vs FedProx differences are within noise.
+- **Only one FedProx setting** (mu = 0.01, 2 local epochs); no larger mu, FedAdam or personalization tested yet.
+- **Model selection uses the validation locations it is scored on**, the same way for every row, so the comparison is fair but absolute values are optimistic.
+- **Simulation only:** all clients run on one machine (Ray backend); no network, latency or failing clients yet.
+- **Federated learning alone is not a privacy guarantee:** shared weights can still leak information about the training data. Differential privacy and secure aggregation are not implemented yet.
 
 ## Limitations
 

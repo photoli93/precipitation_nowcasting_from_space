@@ -1,0 +1,136 @@
+{
+  "rmse": {
+    "Predict zero": {
+      "goes": 1.60549748099378,
+      "himawari": 1.758937565853936,
+      "meteosat": 0.8165023558827148,
+      "overall": 1.385919573939581
+    },
+    "Centralized, BatchNorm": {
+      "goes": 1.307219502727884,
+      "himawari": 1.4057004718778503,
+      "meteosat": 0.8409837544844303,
+      "overall": 1.1677200946225443
+    },
+    "Centralized, GroupNorm": {
+      "goes": 1.2247819214704743,
+      "himawari": 1.3467267243217014,
+      "meteosat": 0.7661617202576102,
+      "overall": 1.0979900528390882
+    },
+    "FedAvg (lr decay)": {
+      "goes": 1.2781837602196093,
+      "himawari": 1.5131506370427512,
+      "meteosat": 1.041045379227573,
+      "overall": 1.2615008271143362
+    },
+    "FedProx mu=0.01 (lr decay)": {
+      "goes": 1.2805318175831677,
+      "himawari": 1.5262480525401168,
+      "meteosat": 1.021353563572834,
+      "overall": 1.2599598330203878
+    },
+    "Local only": {
+      "goes": 1.293077612029541,
+      "himawari": 1.3515219830888578,
+      "meteosat": 0.8088941767166398,
+      "overall": 1.1346439797163606
+    }
+  },
+  "csi_2.5": {
+    "Predict zero": {
+      "goes": 0.0,
+      "himawari": 0.0,
+      "meteosat": 0.0
+    },
+    "Centralized, BatchNorm": {
+      "goes": 0.3596306419162586,
+      "himawari": 0.34941936270958984,
+      "meteosat": 0.21292410012133195
+    },
+    "Centralized, GroupNorm": {
+      "goes": 0.40222304916918794,
+      "himawari": 0.40013679890560877,
+      "meteosat": 0.22444151678313667
+    },
+    "FedAvg (lr decay)": {
+      "goes": 0.313786301369863,
+      "himawari": 0.24398129804263413,
+      "meteosat": 0.18623277926427279
+    },
+    "FedProx mu=0.01 (lr decay)": {
+      "goes": 0.33445554715725095,
+      "himawari": 0.2537576729966394,
+      "meteosat": 0.1897503087256408
+    },
+    "Local only": {
+      "goes": 0.37294059694842824,
+      "himawari": 0.3510012382675977,
+      "meteosat": 0.20730714282231444
+    }
+  },
+  "csi_7.5": {
+    "Predict zero": {
+      "goes": 0.0,
+      "himawari": 0.0,
+      "meteosat": 0.0
+    },
+    "Centralized, BatchNorm": {
+      "goes": 0.09541551448115267,
+      "himawari": 0.10965084346802667,
+      "meteosat": 0.026865783647893136
+    },
+    "Centralized, GroupNorm": {
+      "goes": 0.18486813295475413,
+      "himawari": 0.1939276127001759,
+      "meteosat": 0.03644545343981838
+    },
+    "FedAvg (lr decay)": {
+      "goes": 0.11482911482911483,
+      "himawari": 0.03623387318144387,
+      "meteosat": 0.07037332800958275
+    },
+    "FedProx mu=0.01 (lr decay)": {
+      "goes": 0.14786175465248766,
+      "himawari": 0.0014918957190178774,
+      "meteosat": 0.07296987152082443
+    },
+    "Local only": {
+      "goes": 0.18196961620469082,
+      "himawari": 0.21756969296346107,
+      "meteosat": 0.01116342280250449
+    }
+  },
+  "far_7.5": {
+    "Predict zero": {
+      "goes": NaN,
+      "himawari": NaN,
+      "meteosat": NaN
+    },
+    "Centralized, BatchNorm": {
+      "goes": 0.7393136904051851,
+      "himawari": 0.22388059701492538,
+      "meteosat": 0.9281629376943915
+    },
+    "Centralized, GroupNorm": {
+      "goes": 0.6123633778620301,
+      "himawari": 0.30732352454951234,
+      "meteosat": 0.8899093803575802
+    },
+    "FedAvg (lr decay)": {
+      "goes": 0.6394971816231855,
+      "himawari": 0.28508124076809455,
+      "meteosat": 0.902664641723043
+    },
+    "FedProx mu=0.01 (lr decay)": {
+      "goes": 0.6174285601981054,
+      "himawari": 0.4732142857142857,
+      "meteosat": 0.892920821501684
+    },
+    "Local only": {
+      "goes": 0.6460417854735859,
+      "himawari": 0.3143944835512139,
+      "meteosat": 0.933003204194582
+    }
+  }
+}

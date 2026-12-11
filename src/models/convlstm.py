@@ -58,6 +58,8 @@ class ConvLSTMUNet(nn.Module):
         base_filters: int,
         depth: int,
         dropout_rate: float = 0.0,
+        norm: str = "batch",
+        norm_groups: int = 8,
     ):
         super().__init__()
         self.num_frames = num_frames
@@ -73,6 +75,8 @@ class ConvLSTMUNet(nn.Module):
             base_filters=base_filters,
             depth=depth,
             dropout_rate=dropout_rate,
+            norm=norm,
+            norm_groups=norm_groups,
         )
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:

@@ -12,10 +12,12 @@ from src.data.split import split_by_location
 from src.train import build_model
 
 def enable_mc_dropout(model: nn.Module) -> None:
-    """eval() turns dropout off by default (needed so BatchNorm uses its running
-    stats, not batch stats). MC-Dropout needs the opposite for dropout specifically,
-    so after eval() we re-enable *only* the Dropout2d submodules back to train-like
-    behavior, leaving BatchNorm and everything else in eval mode untouched."""
+    """eval() turns dropout off by default and, with BatchNorm, makes it use its
+    running stats instead of batch stats. MC-Dropout needs the opposite for dropout
+    specifically, so after eval() we re-enable *only* the Dropout2d submodules back to
+    train-like behavior, leaving everything else in eval mode untouched. GroupNorm has
+    no running stats and behaves the same in both modes, so this works for both norms."""
+    
     model.eval()
     for module in model.modules():
         if isinstance(module, nn.Dropout2d):

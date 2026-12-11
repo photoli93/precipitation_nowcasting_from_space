@@ -1,0 +1,164 @@
+{
+  "run_name": "federated_fedprox_r15_e2_lrdecay",
+  "strategy": "fedprox",
+  "num_rounds": 15,
+  "local_epochs": 2,
+  "proximal_mu": 0.01,
+  "lr": 0.001,
+  "lr_decay": 0.5,
+  "lr_decay_every": 5,
+  "clients": [
+    "goes",
+    "himawari",
+    "meteosat"
+  ],
+  "best_val_rmse": 1.2599598330203878,
+  "best_round": 15,
+  "best_model_path": "/Users/photoli93/Desktop/Projets perso Python/precipitation_nowcasting_from_space/models/federated_fedprox_r15_e2_lrdecay_best.pt",
+  "final_model_path": "/Users/photoli93/Desktop/Projets perso Python/precipitation_nowcasting_from_space/models/federated_fedprox_r15_e2_lrdecay_final_best.pt",
+  "history": [
+    {
+      "round": 0,
+      "elapsed_s": 113.1,
+      "val_rmse_goes": 1.6034834454504194,
+      "val_rmse_himawari": 1.7580401033366777,
+      "val_rmse_meteosat": 0.8153509134585956,
+      "val_rmse": 1.384629852309949
+    },
+    {
+      "round": 1,
+      "elapsed_s": 677.2,
+      "val_rmse_goes": 1.3270142734488528,
+      "val_rmse_himawari": 1.5729967960296845,
+      "val_rmse_meteosat": 1.1402570937412557,
+      "val_rmse": 1.3314818466427114,
+      "train_loss": 0.5653233237726607
+    },
+    {
+      "round": 2,
+      "elapsed_s": 1254.4,
+      "val_rmse_goes": 1.3468228997222818,
+      "val_rmse_himawari": 1.5593914769182946,
+      "val_rmse_meteosat": 1.2428640521184564,
+      "val_rmse": 1.3707590638233507,
+      "train_loss": 0.46430753439950884
+    },
+    {
+      "round": 3,
+      "elapsed_s": 1845.0,
+      "val_rmse_goes": 1.349073466893783,
+      "val_rmse_himawari": 1.5589135684149062,
+      "val_rmse_meteosat": 1.5240627110949823,
+      "val_rmse": 1.486107921606709,
+      "train_loss": 0.4003032665046976
+    },
+    {
+      "round": 4,
+      "elapsed_s": 2432.1,
+      "val_rmse_goes": 1.3229809907483678,
+      "val_rmse_himawari": 1.5741909100016738,
+      "val_rmse_meteosat": 1.040173632861391,
+      "val_rmse": 1.295679612901643,
+      "train_loss": 0.3561379854702004
+    },
+    {
+      "round": 5,
+      "elapsed_s": 3029.3,
+      "val_rmse_goes": 1.3351146635260247,
+      "val_rmse_himawari": 1.559414756739448,
+      "val_rmse_meteosat": 1.100894513649757,
+      "val_rmse": 1.3151282272771856,
+      "train_loss": 0.336035594493565
+    },
+    {
+      "round": 6,
+      "elapsed_s": 3608.7,
+      "val_rmse_goes": 1.3134157097135735,
+      "val_rmse_himawari": 1.523796947197046,
+      "val_rmse_meteosat": 1.3671538880383656,
+      "val_rmse": 1.399430962714902,
+      "train_loss": 0.2996623109069806
+    },
+    {
+      "round": 7,
+      "elapsed_s": 4192.7,
+      "val_rmse_goes": 1.3239443745512558,
+      "val_rmse_himawari": 1.5432857806272726,
+      "val_rmse_meteosat": 1.2357150224325988,
+      "val_rmse": 1.3562436530972395,
+      "train_loss": 0.29028534940252165
+    },
+    {
+      "round": 8,
+      "elapsed_s": 4759.8,
+      "val_rmse_goes": 1.3091919870150532,
+      "val_rmse_himawari": 1.5619920265666494,
+      "val_rmse_meteosat": 1.1400989843370675,
+      "val_rmse": 1.3225495182891713,
+      "train_loss": 0.28050065829237414
+    },
+    {
+      "round": 9,
+      "elapsed_s": 5338.5,
+      "val_rmse_goes": 1.3224938698480218,
+      "val_rmse_himawari": 1.5787448920740428,
+      "val_rmse_meteosat": 1.0281782215585586,
+      "val_rmse": 1.293096493076246,
+      "train_loss": 0.2733897746987572
+    },
+    {
+      "round": 10,
+      "elapsed_s": 5915.0,
+      "val_rmse_goes": 1.2835797330119385,
+      "val_rmse_himawari": 1.5403484721754233,
+      "val_rmse_meteosat": 1.0538380825050304,
+      "val_rmse": 1.2769872658842083,
+      "train_loss": 0.2687788830840694
+    },
+    {
+      "round": 11,
+      "elapsed_s": 6501.7,
+      "val_rmse_goes": 1.2972059022829578,
+      "val_rmse_himawari": 1.5301406536593105,
+      "val_rmse_meteosat": 1.1565012533178032,
+      "val_rmse": 1.3143523376106696,
+      "train_loss": 0.2530132595997016
+    },
+    {
+      "round": 12,
+      "elapsed_s": 7076.7,
+      "val_rmse_goes": 1.3416814000166273,
+      "val_rmse_himawari": 1.5412772398804124,
+      "val_rmse_meteosat": 1.1602832853002392,
+      "val_rmse": 1.3323026868635348,
+      "train_loss": 0.24908098331041997
+    },
+    {
+      "round": 13,
+      "elapsed_s": 7659.6,
+      "val_rmse_goes": 1.2781825919487306,
+      "val_rmse_himawari": 1.5290823901739792,
+      "val_rmse_meteosat": 1.065366892492207,
+      "val_rmse": 1.2755423608467051,
+      "train_loss": 0.24717865971003108
+    },
+    {
+      "round": 14,
+      "elapsed_s": 8237.3,
+      "val_rmse_goes": 1.2849634169909734,
+      "val_rmse_himawari": 1.5310871570945677,
+      "val_rmse_meteosat": 1.057784625388418,
+      "val_rmse": 1.2755448537849907,
+      "train_loss": 0.24357036442367938
+    },
+    {
+      "round": 15,
+      "elapsed_s": 8824.4,
+      "val_rmse_goes": 1.2805318175831677,
+      "val_rmse_himawari": 1.5262480525401168,
+      "val_rmse_meteosat": 1.021353563572834,
+      "val_rmse": 1.2599598330203878,
+      "train_loss": 0.24174340565838864
+    }
+  ]
+}

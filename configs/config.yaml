@@ -64,6 +64,8 @@ model:
   base_filters: 32
   depth: 3  # 41 -> 20 -> 10 -> 5 at the bottleneck; depth 4 would over-shrink a 41x41 image
   dropout_rate: 0.2  # bottleneck + first (depth-1) decoder stages only; see UNet - regularizer now, MC-Dropout uncertainty source later
+  norm: batch  # batch | group - stays "batch" so every existing checkpoint still loads; GroupNorm runs set it explicitly (src/train_groupnorm.py, federated code)
+  norm_groups: 8  # GroupNorm only: channels (32, 64, 128, 256) must be divisible by it; 32 groups would mean 1 channel per group at the first layer (= InstanceNorm)
 
 train:
   batch_size: 16

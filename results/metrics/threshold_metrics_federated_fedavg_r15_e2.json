@@ -1,0 +1,243 @@
+{
+  "thresholds_mm": [
+    2.5,
+    7.5
+  ],
+  "by_location": {
+    "bahia_blanca": {
+      "2.5": {
+        "pod": 0.025327168033502007,
+        "far": 0.6499457373688653,
+        "csi": 0.024189650862428132,
+        "num_positive_events": 114620,
+        "hits": 2903,
+        "misses": 111717,
+        "false_alarms": 5390,
+        "correct_negatives": 2377956
+      },
+      "7.5": {
+        "pod": 0.0,
+        "far": 1.0,
+        "csi": 0.0,
+        "num_positive_events": 34530,
+        "hits": 0,
+        "misses": 34530,
+        "false_alarms": 12,
+        "correct_negatives": 2463424
+      }
+    },
+    "borno_state": {
+      "2.5": {
+        "pod": 0.4419775080725977,
+        "far": 0.6615911881053063,
+        "csi": 0.23710367237712948,
+        "num_positive_events": 44905,
+        "hits": 19847,
+        "misses": 25058,
+        "false_alarms": 38801,
+        "correct_negatives": 2237755
+      },
+      "7.5": {
+        "pod": 0.0,
+        "far": 1.0,
+        "csi": 0.0,
+        "num_positive_events": 6889,
+        "hits": 0,
+        "misses": 6889,
+        "false_alarms": 1,
+        "correct_negatives": 2314571
+      }
+    },
+    "central_vietnam": {
+      "2.5": {
+        "pod": 0.01196802727596914,
+        "far": 0.2212790039615167,
+        "csi": 0.011927464373634756,
+        "num_positive_events": 114973,
+        "hits": 1376,
+        "misses": 113597,
+        "false_alarms": 391,
+        "correct_negatives": 2301914
+      },
+      "7.5": {
+        "pod": 0.0,
+        "far": NaN,
+        "csi": 0.0,
+        "num_positive_events": 39494,
+        "hits": 0,
+        "misses": 39494,
+        "false_alarms": 0,
+        "correct_negatives": 2377784
+      }
+    },
+    "dhaka": {
+      "2.5": {
+        "pod": 0.0,
+        "far": NaN,
+        "csi": 0.0,
+        "num_positive_events": 12,
+        "hits": 0,
+        "misses": 12,
+        "false_alarms": 0,
+        "correct_negatives": 2501316
+      },
+      "7.5": {
+        "pod": NaN,
+        "far": NaN,
+        "csi": NaN,
+        "num_positive_events": 0,
+        "hits": 0,
+        "misses": 0,
+        "false_alarms": 0,
+        "correct_negatives": 2501328
+      }
+    },
+    "florida": {
+      "2.5": {
+        "pod": 0.021450057048024065,
+        "far": 0.6991562409077684,
+        "csi": 0.02043155232374328,
+        "num_positive_events": 96410,
+        "hits": 2068,
+        "misses": 94342,
+        "false_alarms": 4806,
+        "correct_negatives": 2317743
+      },
+      "7.5": {
+        "pod": 0.0,
+        "far": NaN,
+        "csi": 0.0,
+        "num_positive_events": 15587,
+        "hits": 0,
+        "misses": 15587,
+        "false_alarms": 0,
+        "correct_negatives": 2403372
+      }
+    },
+    "friuli_venezia_giulia": {
+      "2.5": {
+        "pod": 0.3928089454405244,
+        "far": 0.8819707268092994,
+        "csi": 0.09981791905154605,
+        "num_positive_events": 31122,
+        "hits": 12225,
+        "misses": 18897,
+        "false_alarms": 91351,
+        "correct_negatives": 2269590
+      },
+      "7.5": {
+        "pod": 0.00033266799733865603,
+        "far": 0.9259259259259259,
+        "csi": 0.00033129037601457677,
+        "num_positive_events": 6012,
+        "hits": 2,
+        "misses": 6010,
+        "false_alarms": 25,
+        "correct_negatives": 2386026
+      }
+    },
+    "gaza_province": {
+      "2.5": {
+        "pod": 0.18163363230354704,
+        "far": 0.8363049697292263,
+        "csi": 0.09421066738139909,
+        "num_positive_events": 27093,
+        "hits": 4921,
+        "misses": 22172,
+        "false_alarms": 25141,
+        "correct_negatives": 2410431
+      },
+      "7.5": {
+        "pod": 0.0,
+        "far": NaN,
+        "csi": 0.0,
+        "num_positive_events": 4499,
+        "hits": 0,
+        "misses": 4499,
+        "false_alarms": 0,
+        "correct_negatives": 2458166
+      }
+    }
+  },
+  "by_satellite": {
+    "goes": {
+      "2.5": {
+        "pod": 0.023555892527128846,
+        "far": 0.6722489615612843,
+        "csi": 0.02247023405928779,
+        "num_positive_events": 211030,
+        "hits": 4971,
+        "misses": 206059,
+        "false_alarms": 10196,
+        "correct_negatives": 4695699
+      },
+      "7.5": {
+        "pod": 0.0,
+        "far": 1.0,
+        "csi": 0.0,
+        "num_positive_events": 50117,
+        "hits": 0,
+        "misses": 50117,
+        "false_alarms": 12,
+        "correct_negatives": 4866796
+      },
+      "locations": [
+        "bahia_blanca",
+        "florida"
+      ]
+    },
+    "himawari": {
+      "2.5": {
+        "pod": 0.01196677827542723,
+        "far": 0.2212790039615167,
+        "csi": 0.011926223824712244,
+        "num_positive_events": 114985,
+        "hits": 1376,
+        "misses": 113609,
+        "false_alarms": 391,
+        "correct_negatives": 4803230
+      },
+      "7.5": {
+        "pod": 0.0,
+        "far": NaN,
+        "csi": 0.0,
+        "num_positive_events": 39494,
+        "hits": 0,
+        "misses": 39494,
+        "false_alarms": 0,
+        "correct_negatives": 4879112
+      },
+      "locations": [
+        "central_vietnam",
+        "dhaka"
+      ]
+    },
+    "meteosat": {
+      "2.5": {
+        "pod": 0.35873739332816135,
+        "far": 0.8076146989380402,
+        "csi": 0.14315456265745144,
+        "num_positive_events": 103120,
+        "hits": 36993,
+        "misses": 66127,
+        "false_alarms": 155293,
+        "correct_negatives": 6917776
+      },
+      "7.5": {
+        "pod": 0.00011494252873563218,
+        "far": 0.9285714285714286,
+        "csi": 0.0001147710317915758,
+        "num_positive_events": 17400,
+        "hits": 2,
+        "misses": 17398,
+        "false_alarms": 26,
+        "correct_negatives": 7158763
+      },
+      "locations": [
+        "borno_state",
+        "friuli_venezia_giulia",
+        "gaza_province"
+      ]
+    }
+  }
+}

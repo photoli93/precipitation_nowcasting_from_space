@@ -28,6 +28,8 @@ def build_model(cfg: dict) -> torch.nn.Module:
             base_filters=cfg["model"]["base_filters"],
             depth=cfg["model"]["depth"],
             dropout_rate=cfg["model"]["dropout_rate"],
+            norm=cfg["model"].get("norm", "batch"),
+            norm_groups=cfg["model"].get("norm_groups", 8),
         )
     elif cfg["model"]["name"] == "convlstm_unet":
         return ConvLSTMUNet(
@@ -38,8 +40,16 @@ def build_model(cfg: dict) -> torch.nn.Module:
             base_filters=cfg["model"]["base_filters"],
             depth=cfg["model"]["depth"],
             dropout_rate=cfg["model"]["dropout_rate"],
+            norm=cfg["model"].get("norm", "batch"),
+            norm_groups=cfg["model"].get("norm_groups", 8),
         )
     raise ValueError(f"unknown model name: {cfg['model']['name']}")
+
+def norm_from_state_dict(state_dict: dict) -> str:
+    """Which normalization a checkpoint was trained with: only BatchNorm stores
+    running statistics. Lets evaluation scripts load BatchNorm (centralized) and
+    GroupNorm (federated) checkpoints without a config change."""
+    return "batch" if any(key.endswith("running_mean") for key in state_dict) else "group"
 
 def run_training(cfg: dict, train_df, val_df, run_name: str, device: torch.device) -> dict:
     """Trains one model on a given train/val split, identified by run_name (used for

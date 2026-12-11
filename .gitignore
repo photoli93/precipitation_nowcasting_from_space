@@ -34,3 +34,5 @@ results/predictions/
 
 notebooks/00_notes.md
 notebooks/00_project_history_strategy.md
+notes_private/
+*.log

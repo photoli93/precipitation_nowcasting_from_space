@@ -2,7 +2,7 @@
 
 Goal: run one Flower SuperNode (the Meteosat client) on an NVIDIA Jetson, connected to a SuperLink running on a Mac, for a real (non-simulated) federated round.
 
-Status: remote access and hardware audit done (Dec 13). Installation planned for Dec 14.
+Status: remote access, hardware audit and software installation done. PyTorch runs on the Jetson GPU, the library versions match the Mac, and the Flower ClientApp loads. Next: copy the Meteosat data and package the code as a Flower App (Dec 15).
 
 ## 1. Remote access (headless)
 
@@ -23,15 +23,14 @@ The Jetson runs headless: it only needs power and network. All work is done from
 
 | Item | Value | Command |
 |---|---|---|
-| Board | NVIDIA Jetson Orin Nano Developer Kit | `cat /proc/device-tree/model` |
+| Board | NVIDIA Jetson Orin Nano Developer Kit (GPU compute capability 8.7) | `cat /proc/device-tree/model` |
 | L4T release | R39.2 | `cat /etc/nv_tegra_release` |
 | JetPack | 7.2.x line (`nvidia-jetpack` 7.2.2 available, metapackage not installed) | `apt-cache show nvidia-jetpack` |
 | OS / kernel / architecture | Ubuntu 24.04.4 LTS, Linux 6.8 tegra, aarch64 | SSH banner, `uname -m` |
 | System Python | 3.12.3 | `python3 --version` |
 | CUDA | 13.2 runtime in `/usr/local/cuda-13.2`; `nvcc` not installed | `ls -d /usr/local/cuda*` |
 | NVIDIA packages installed | `cuda-runtime-13-2` 13.2.2 only; no cuDNN, no TensorRT | `dpkg -l` |
-| PyTorch | not installed | `python3 -c "import torch"` |
-| Memory / swap | 7.3 GiB shared CPU/GPU, no swap. Available: 4.5 GiB with a desktop session, 6.5 GiB headless, 6.7 GiB with `multi-user.target` | `free -h; swapon --show` |
+| Memory / swap | 7.3 GiB shared CPU/GPU. Available: 4.5 GiB with a desktop session, 6.5 GiB headless, 6.7 GiB with `multi-user.target`. No swap initially (8 GiB added, see section 4) | `free -h; swapon --show` |
 | Free disk | 81 GB free on a 116 GB root partition (SD card) | `df -h /` |
 | Power mode | 15W (ID 0, current); 7W also available | `sudo nvpmodel -q`, `nvpmodel -p --verbose` |
 | Docker | 29.1.3 | `docker --version` |
@@ -41,31 +40,60 @@ Flower requirement (checked on the Mac): `flwr 1.30.0` requires Python `>=3.10,<
 ## 3. ARM64 requirements
 
 - **Architecture**: aarch64 with an integrated Ampere GPU sharing system memory.
-- **PyTorch**: must be a CUDA 13 build for aarch64 and Python 3.12 (cp312). JetPack 7 aligns Jetson with the standard ARM server (SBSA) CUDA stack, so the official aarch64 CUDA wheels are the first option to test; the fallback is an NVIDIA PyTorch container run with Docker. Success criterion: `torch.cuda.is_available()` returns `True` and a tensor operation runs on the GPU.
+- **PyTorch**: a CUDA 13 build for aarch64 and Python 3.12. JetPack 7 aligns Jetson with the standard ARM server (SBSA) CUDA stack, so the official `cu130` aarch64 wheel from download.pytorch.org works on the Orin GPU (see section 5).
 - **CUDA compiler**: not needed; PyTorch wheels ship their own CUDA kernels and only need the driver and runtime libraries.
 - **cuDNN**: not installed system-wide. The PyTorch CUDA wheels bring their own cuDNN and CUDA libraries as pip dependencies, so nothing is added to the system.
-- **Flower**: install `flwr==1.30.0` **without** the `[simulation]` extra. Ray is only needed to simulate many clients on one machine; a real SuperNode is a single process.
-- **Other dependencies**: the ClientApp only needs `numpy`, `pandas`, `rasterio`, `PyYAML`, `matplotlib` and `tqdm` besides PyTorch and Flower. They are pinned to the Mac versions in `requirements-jetson.txt`.
-- **Memory**: CPU and GPU share 7.3 GiB. Running headless and booting into `multi-user.target` (no desktop) raises available memory from 4.5 GiB to 6.7 GiB. A swap file is created before training, and the round uses a reduced config (smaller batch, fewer samples and epochs).
+- **Flower**: `flwr==1.30.0` **without** the `[simulation]` extra. Ray is only needed to simulate many clients on one machine; a real SuperNode is a single process.
+- **Other dependencies**: the ClientApp only needs `numpy`, `pandas`, `rasterio`, `PyYAML`, `matplotlib` and `tqdm` besides PyTorch and Flower. They are pinned to the Mac versions in `requirements-jetson.txt`; all of them have prebuilt cp312 aarch64 wheels on PyPI, so nothing is compiled on the Jetson.
+- **Memory**: CPU and GPU share 7.3 GiB. Running headless and booting into `multi-user.target` (no desktop) raises available memory from 4.5 GiB to 6.7 GiB, and an 8 GiB swap file protects against out-of-memory kills during peaks. Swap is a safety net, not extra speed: if the round relies on it, the batch size has to go down.
 - **Data**: only the Meteosat training partition is copied to the Jetson: about 9.5 GB in total, out of 81 GB free. That is the Meteosat images (9.4 GB, an upper bound since the folder also holds the validation locations), the rain targets of the 12,953 Meteosat training rows (91 MB, out of 318 MB for all satellites), the annotation CSV (9 MB) and `norm_stats.json`. GOES and Himawari data never leave the Mac.
 
-## 4. Minimal configuration
+## 4. Installation (Dec 14)
 
-- Isolated Python 3.12 virtual environment (`python3 -m venv ~/fl-env`).
-- Packages: PyTorch (CUDA 13, aarch64), then `requirements-jetson.txt` (`flwr==1.30.0` and the ClientApp dependencies). No training scripts, plotting tools or notebooks.
-- The project code is cloned from GitHub (branch `federated`); the SuperNode receives the ClientApp through `flwr run`.
-- Network: the Jetson must reach the SuperLink's Fleet API port on the Mac (tested on Dec 17).
+Run from the Mac with `ssh jetson`, inside `tmux`.
 
-## 5. Verdict
+1. Swap: an 8 GiB `/swapfile`, enabled at boot through `/etc/fstab`.
+2. Python environment: `sudo apt install -y python3-venv git`, then `python3 -m venv ~/fl-env` (system Python 3.12.3). Activate it with `source ~/fl-env/bin/activate` in every new session.
+3. PyTorch: `pip install torch==2.12.1 --index-url https://download.pytorch.org/whl/cu130`, the same version as on the Mac.
+4. Project: `git clone` of the repository, branch `federated`, then `pip install -r requirements-jetson.txt`.
 
-Plan A, adapted to JetPack 7: native installation with the system Python 3.12, a CUDA 13 PyTorch build and Flower 1.30.0. The main risk is PyTorch GPU support on the Orin Nano under JetPack 7, which is tested first. Docker is already installed, so the container fallback needs no extra setup.
+Installed versions (`pip freeze`), identical to the Mac except for the CUDA tag of PyTorch:
+
+| Package | Version |
+|---|---|
+| flwr | 1.30.0 |
+| torch | 2.12.1+cu130 (Mac: 2.12.1) |
+| numpy | 2.2.6 |
+| pandas | 2.3.3 |
+| rasterio | 1.4.4 |
+| PyYAML | 6.0.3 |
+| matplotlib | 3.10.9 |
+| tqdm | 4.69.1 |
+
+## 5. Validation (Dec 14)
+
+| Check | Result |
+|---|---|
+| `torch.cuda.is_available()` | `True`, device "Orin", CUDA 13.0 |
+| Matrix product, GPU against CPU | equal within tolerance |
+| Conv2d + GroupNorm + ReLU + sigmoid/tanh gates, forward and backward on GPU | runs; max GPU/CPU difference 4.2e-7 |
+| `from src.federated.client_app import app` | loads |
+| Project model (ConvLSTM-UNet, GroupNorm), one Adam step on synthetic data with the real input shape, batch 16 | 1,990,785 parameters; first step 0.75 s (CUDA initialisation), then 0.080 s per step; peak GPU memory 0.25 GB |
+| After a reboot | swap active (8 GiB), `torch.cuda.is_available()` still `True` |
+
+**Compute capability warning.** PyTorch warns that this wheel was not compiled for compute capability 8.7 (Orin): its sm_80 build officially covers 8.x except 8.7. Every operation the model needs was nevertheless checked on the GPU (results equal to the CPU within 4.2e-7), so the wheel is kept. If an operation ever fails with `no kernel image is available`, the fix is a PyTorch build compiled for Jetson, or the NVIDIA container fallback.
+
+**What this means for the real round.** Memory is not a constraint for the model itself: 0.25 GB of GPU memory at batch 16. Pure compute for one local epoch over the 12,953 Meteosat samples is about 810 steps × 0.08 s ≈ 65 s. Reading the satellite images from the SD card will likely dominate; it is measured with the real data on Dec 15.
 
 ## 6. Fallback plan
 
-1. If no native CUDA PyTorch build works: run the SuperNode inside an NVIDIA PyTorch container, with the data directory mounted as a volume.
-2. If GPU training fails or runs out of memory: add swap, reduce the batch size, and as a last resort train on the Jetson CPU with a reduced config, documented as a limitation.
+1. If an operation fails on the GPU with this wheel: install a PyTorch build compiled for Jetson, or run the SuperNode inside an NVIDIA PyTorch container with the data directory mounted as a volume.
+2. If training runs out of memory: reduce the batch size; as a last resort train on the Jetson CPU with a reduced config, documented as a limitation.
 3. If the Jetson cannot join at all by Dec 18: run the Dec 19 round with three SuperNodes on the Mac (deployment mode, not simulation) and keep the Jetson as future work.
 
-## 7. Installation log
+## 7. Routine for each session
 
-Planned for Dec 14: swap file, Python 3.12 venv, PyTorch install and GPU check, `requirements-jetson.txt`, ClientApp import check, and one forward pass of the GroupNorm model on the Jetson GPU with the batch time.
+- Mac: `cd` to the project, `conda activate precipitation_nowcasting_from_space`, `git checkout federated && git pull`.
+- Jetson: `ssh jetson`, `tmux new -A -s fl`, `source ~/fl-env/bin/activate`, `cd ~/precipitation_nowcasting_from_space && git pull`.
+- Never on the Jetson: `apt upgrade`, `apt autoremove`, `do-release-upgrade`, or `pip install torch` without the `cu130` index URL (it would replace the CUDA build).
+- End: `sudo shutdown now`, wait for the LEDs to turn off, then unplug.

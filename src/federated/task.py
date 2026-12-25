@@ -13,15 +13,22 @@ from src.federated.partition import CLIENT_SATELLITES, partition_by_satellite
 from src.train import build_loss_fn, build_model
 
 
-def load_fl_config() -> dict:
+def load_fl_config(project_root: str | Path | None = None) -> dict:
     """The project config with GroupNorm forced on (BatchNorm running stats break
-    under non-IID FedAvg) and data/output paths made absolute, since Ray worker
-    processes do not necessarily share the driver's working directory."""
+    under non-IID FedAvg) and data/output paths made absolute, since Ray workers
+    and Flower app processes do not necessarily share the launcher's working directory.
+
+    project_root: where data/, models/ and results/ live. Defaults to this checkout.
+    In deployment mode, Flower runs the apps from an unpacked copy of the code
+    (~/.flwr/apps/...) that holds no data, so each SuperNode passes its own data
+    location through --node-config "project-root=..." and the ServerApp through
+    the run config."""
     cfg = load_config()
     cfg["model"]["norm"] = "group"
+    root = Path(project_root).expanduser() if project_root else PROJECT_ROOT
     for key, value in cfg["paths"].items():
         if key.endswith("_dir") and not Path(value).is_absolute():
-            cfg["paths"][key] = str(PROJECT_ROOT / value)
+            cfg["paths"][key] = str(root / value)
     return cfg
 
 
@@ -33,12 +40,24 @@ def get_device() -> torch.device:
     return torch.device("cpu")
 
 
-@lru_cache(maxsize=1)
-def _train_val_split() -> tuple:
-    cfg = load_fl_config()
+def _train_val_split(cfg: dict) -> tuple:
     csv_path = f"{cfg['paths']['train_dir']}/{cfg['paths']['train_csv']}"
+    return _cached_split(csv_path, tuple(cfg["split"]["val_locations"]))
+
+
+@lru_cache(maxsize=2)
+def _cached_split(csv_path: str, val_locations: tuple) -> tuple:
     df = exclude_known_bad_rows(load_annotations(csv_path))
-    return split_by_location(df, cfg["split"]["val_locations"])
+    return split_by_location(df, list(val_locations))
+
+
+def limit_rows(df, max_rows: int, seed: int):
+    """A fixed random subset of at most max_rows rows (0 = keep everything). Used for
+    the reduced config of real deployment rounds, where a full local epoch would
+    take too long on the Jetson."""
+    if max_rows <= 0 or len(df) <= max_rows:
+        return df
+    return df.sample(n=max_rows, random_state=seed).reset_index(drop=True)
 
 
 def _synthetic_dataset(cfg: dict, num_samples: int, seed: int) -> TensorDataset:
@@ -51,30 +70,35 @@ def _synthetic_dataset(cfg: dict, num_samples: int, seed: int) -> TensorDataset:
     return TensorDataset(x, y)
 
 
-def load_client_train_loader(cfg: dict, partition_id: int, smoke_test: bool = False) -> DataLoader:
+def load_client_train_loader(cfg: dict, partition_id: int, smoke_test: bool = False,
+                             max_samples: int = 0) -> DataLoader:
     """The training rows of one satellite (= one client). Validation stays on the
     server (see make_val_loaders), so every run is scored on the same 7 locations
-    as the centralized baseline."""
+    as the centralized baseline. max_samples > 0 trains on a fixed random subset."""
     if smoke_test:
         dataset = _synthetic_dataset(cfg, num_samples=8 * (partition_id + 1), seed=partition_id)
     else:
-        train_df, _ = _train_val_split()
+        train_df, _ = _train_val_split(cfg)
         client_df = partition_by_satellite(train_df)[CLIENT_SATELLITES[partition_id]]
+        client_df = limit_rows(client_df, max_samples, seed=cfg["seed"])
         dataset = PrecipitationDataset(client_df, cfg["paths"]["train_dir"], cfg)
     return DataLoader(dataset, batch_size=cfg["train"]["batch_size"], shuffle=True,
                       num_workers=cfg["train"]["num_workers"])
 
 
-def make_val_loaders(cfg: dict, smoke_test: bool = False) -> dict[str, DataLoader]:
+def make_val_loaders(cfg: dict, smoke_test: bool = False, max_samples: int = 0) -> dict[str, DataLoader]:
     """One validation loader per satellite, so the server can report both the
-    overall val RMSE (comparable to the centralized runs) and a per-satellite one."""
+    overall val RMSE (comparable to the centralized runs) and a per-satellite one.
+    max_samples > 0 keeps a fixed random subset per satellite (quick rehearsals only:
+    such scores are not comparable to the full validation set)."""
     loaders = {}
     if smoke_test:
         for i, satellite in enumerate(CLIENT_SATELLITES):
             loaders[satellite] = DataLoader(_synthetic_dataset(cfg, 4, seed=100 + i), batch_size=cfg["train"]["batch_size"])
         return loaders
-    _, val_df = _train_val_split()
+    _, val_df = _train_val_split(cfg)
     for satellite, sat_df in partition_by_satellite(val_df).items():
+        sat_df = limit_rows(sat_df, max_samples, seed=cfg["seed"])
         if len(sat_df) > 0:
             loaders[satellite] = DataLoader(PrecipitationDataset(sat_df, cfg["paths"]["train_dir"], cfg),
                                             batch_size=cfg["train"]["batch_size"], shuffle=False,

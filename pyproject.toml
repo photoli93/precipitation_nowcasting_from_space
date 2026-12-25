@@ -1,0 +1,46 @@
+# Flower App definition, read by `flwr run` (deployment mode). It is not used by
+# the simulation (python -m src.federated.run_simulation) nor by the centralized
+# training scripts. The project is not meant to be pip-installed: dependencies are
+# installed beforehand on every machine (environment.yml on the Mac,
+# requirements-jetson.txt on the Jetson), because the SuperNodes run with
+# Flower's runtime dependency installation turned off.
+
+[project]
+name = "precipitation-nowcasting-fl"
+version = "0.2.0"
+description = "Federated precipitation nowcasting: one Flower client per geostationary satellite"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    "flwr==1.30.0",
+    "torch>=2.12",
+    "numpy",
+    "pandas",
+    "rasterio",
+    "PyYAML",
+    "matplotlib",
+]
+
+[tool.flwr.app]
+publisher = "photoli93"
+# Only ship the code and the YAML config in the Flower App Bundle (FAB):
+# no data, notebooks, results or models.
+fab-include = ["src/**/*.py", "configs/config.yaml"]
+
+[tool.flwr.app.components]
+serverapp = "src.federated.server_app:app"
+clientapp = "src.federated.client_app:app"
+
+# Defaults of the run config, read by the deployment ServerApp.
+# Override at launch: flwr run . <connection> --run-config "num-server-rounds=3 smoke-test=true"
+[tool.flwr.app.config]
+num-server-rounds = 2
+local-epochs = 1
+strategy = "fedavg"          # "fedavg" or "fedprox"
+proximal-mu = 0.01           # FedProx only
+lr-decay = 0.5
+lr-decay-every = 0           # 0 = constant learning rate
+smoke-test = false           # true = random tensors, no data needed
+max-train-samples = 0        # >0 = each client trains on a fixed random subset (reduced config)
+max-val-samples = 0          # >0 = server validates on a subset per satellite (quick checks only)
+project-root = ""            # where the ServerApp machine keeps data/ ("" = the folder of the code)

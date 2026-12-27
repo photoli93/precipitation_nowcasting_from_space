@@ -82,5 +82,6 @@ preprocessing artifact computed once from the training split.
 
 | Date | Setup | Config | Outcome |
 |---|---|---|---|
-| | Mac, 3 SuperNodes, insecure | `smoke-test=true` | |
-| | Mac, 3 SuperNodes, insecure | `max-train-samples=200 max-val-samples=300`, 2 rounds | |
+| 2026-12-27 | Mac, 3 SuperNodes, insecure | `smoke-test=true` | 19.4 s. Val RMSE 5.7359 -> 4.8842 -> 3.6309 (random tensors: checks the pipeline, not model quality). Same as simulation at round 0, within 0.002 afterwards (MPS non-determinism). |
+| 2026-12-27 | Mac, 3 SuperNodes, insecure, Meteosat killed in round 1 | `smoke-test=true` | 42.6 s. Round 1: 2 results, 1 failure (missed heartbeat), aggregated on 2 clients. Round 2 waited for 3 connected nodes (`min_available_nodes`), then ran after the restart. |
+| 2026-12-27 | Mac, 3 SuperNodes, insecure | `max-train-samples=200 max-val-samples=300`, 2 rounds | 58.3 s, 3 results and 0 failures per round. Val RMSE 1.4928 -> 1.3855 -> 1.3766 (GOES 1.374, Himawari 1.667, Meteosat 1.009). Not comparable to full runs: 200 samples per client, equal FedAvg weights, 300 validation samples per satellite. |

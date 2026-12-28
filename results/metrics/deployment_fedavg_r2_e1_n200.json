@@ -1,0 +1,49 @@
+{
+  "run_name": "deployment_fedavg_r2_e1_n200",
+  "strategy": "fedavg",
+  "num_rounds": 2,
+  "local_epochs": 1,
+  "proximal_mu": null,
+  "lr": 0.001,
+  "lr_decay": 0.5,
+  "lr_decay_every": 0,
+  "max_train_samples": 200,
+  "max_val_samples": 300,
+  "clients": [
+    "goes",
+    "himawari",
+    "meteosat"
+  ],
+  "best_val_rmse": 1.3695640719969797,
+  "best_round": 2,
+  "best_model_path": "/Users/photoli93/projets_perso/precipitation_nowcasting_from_space/models/deployment_fedavg_r2_e1_n200_best.pt",
+  "final_model_path": "/Users/photoli93/projets_perso/precipitation_nowcasting_from_space/models/deployment_fedavg_r2_e1_n200_final_best.pt",
+  "history": [
+    {
+      "round": 0,
+      "elapsed_s": 12.0,
+      "val_rmse_goes": 1.5902559888700922,
+      "val_rmse_himawari": 1.8191336308113193,
+      "val_rmse_meteosat": 0.9204890537442089,
+      "val_rmse": 1.4928118183424726
+    },
+    {
+      "round": 1,
+      "elapsed_s": 173.5,
+      "val_rmse_goes": 1.4018629523648496,
+      "val_rmse_himawari": 1.6401674763122798,
+      "val_rmse_meteosat": 1.073135310883315,
+      "val_rmse": 1.391281002413521,
+      "train_loss": 0.832044236935102
+    },
+    {
+      "round": 2,
+      "elapsed_s": 257.7,
+      "val_rmse_goes": 1.3666089508087245,
+      "val_rmse_himawari": 1.6687709987600858,
+      "val_rmse_meteosat": 0.9872692495877649,
+      "val_rmse": 1.3695640719969797,
+      "train_loss": 0.5756681621170197
+    }
+  ]
+}

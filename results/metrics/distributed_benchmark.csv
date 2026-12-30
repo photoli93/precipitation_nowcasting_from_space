@@ -1,0 +1,5 @@
+date,device_name,torch_device,satellite,samples_timed,batch_size,startup_s,data_first_pass_s_per_step,data_second_pass_s_per_step,compute_s_per_step,train_rows,steps_per_epoch,est_epoch_s,num_tensors,update_mb_fp32,update_mb_fp16
+2026-12-30,mac,mps,goes,400,16,2.5,0.198,0.142,0.062,7338,459,119,52,7.96,3.98
+2026-12-30,mac,mps,himawari,400,16,2.5,0.125,0.091,0.062,10266,642,120,52,7.96,3.98
+2026-12-30,mac,mps,meteosat,400,16,2.5,0.188,0.146,0.062,12953,810,202,52,7.96,3.98
+2026-12-30,jetson,cuda,meteosat,400,16,20.6,0.615,0.33,0.082,12953,810,565,52,7.96,3.98

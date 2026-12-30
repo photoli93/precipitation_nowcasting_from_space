@@ -87,6 +87,8 @@ preprocessing artifact computed once from the training split.
 | 2026-12-27 | Mac, 3 SuperNodes, insecure | `max-train-samples=200 max-val-samples=300`, 2 rounds | 58.3 s, 3 results and 0 failures per round. Val RMSE 1.4928 -> 1.3855 -> 1.3766 (GOES 1.374, Himawari 1.667, Meteosat 1.009). Not comparable to full runs: 200 samples per client, equal FedAvg weights, 300 validation samples per satellite. |
 | 2026-12-28 | Mac (GOES, Himawari) + Jetson (Meteosat) over Wi-Fi, insecure | `smoke-test=true` | ~7 min, 3 results and 0 failures per round. A Jetson round took ~2 min 50, of which 91-119 s uploading the weights. |
 | 2026-12-28 | Mac (GOES, Himawari) + Jetson (Meteosat) over Wi-Fi, insecure | `max-train-samples=200 max-val-samples=300`, 2 rounds | 257.7 s (rounds of 2 min 31 and 1 min 14), 3 results and 0 failures per round. Val RMSE 1.4928 -> 1.3913 -> 1.3696, within 0.01 of the Mac-only run (CUDA vs MPS floating point). The Jetson is the straggler: the Mac clients finish in ~10 s. |
+| 2026-12-30 | Mac and Jetson, one client at a time, no Flower | `benchmark_client.py`, 400 samples, page cache dropped | Per training step (batch 16), Jetson vs Mac on Meteosat: data loading 0.616 vs 0.188 s, compute 0.082 vs 0.062 s; startup 20.6 vs 2.5 s. Estimated full epoch 565 vs 202 s. See section 7. |
+| 2026-12-30 | Mac (GOES, Himawari) + Jetson (Meteosat) over Wi-Fi, insecure, Jetson Wi-Fi cut for 2 min at the start of round 2 | `num-server-rounds=3 max-train-samples=200 max-val-samples=300` | 451.8 s. Round 2: 2 results and 1 failure (Node Unavailable, 43 s after the cut), aggregated on 2 clients. Round 3 waited for 3 nodes, started 1 s after the Jetson reconnected on its own, 3 results and 0 failures. Val RMSE 1.4928 -> 1.3912 -> 1.4266 -> 1.3825. |
 
 ## 6. Mac + Jetson: the first real round
 
@@ -149,3 +151,74 @@ flower-supernode ... 2>&1 | ts | tee supernode.log
 - These numbers motivate more local epochs per round, update compression
   (FP16 halves the payload) and, for many slow clients, a fraction of clients
   below 1 or asynchronous aggregation.
+
+## 7. Where a client spends its time, and a network failure (2026-12-30)
+
+### Client benchmark
+
+`python -m src.federated.benchmark_client --partition-id <id> --device-name <name>`
+times one client on the machine it runs on, outside Flower: startup (torch
+import and GPU init), data loading (read and preprocess 400 training samples,
+twice: first from the disk after dropping the page cache, then from memory),
+and compute (training steps on a batch already in memory, through
+`train_local`). Results in `results/metrics/distributed_benchmark.csv`.
+
+| Device | Satellite | Startup (s) | Data, cold (s/step) | Data, warm (s/step) | Compute (s/step) | Steps/epoch | Est. epoch (s) |
+|---|---|---|---|---|---|---|---|
+| Mac (MPS) | GOES | 2.5 | 0.196 | 0.144 | 0.062 | 459 | 119 |
+| Mac (MPS) | Himawari | 2.5 | 0.124 | 0.092 | 0.062 | 642 | 120 |
+| Mac (MPS) | Meteosat | 2.5 | 0.188 | 0.144 | 0.062 | 810 | 202 |
+| Jetson (CUDA) | Meteosat | 20.6 | 0.616 | 0.332 | 0.082 | 810 | 565 |
+
+- An update is 52 tensors: 7.96 MB in FP32, 3.98 MB in FP16, about 104 Flower
+  objects (no tensor reaches the 5 MiB chunk size).
+- On the Jetson, data loading is about 88 % of a training step, split roughly
+  evenly between the SD card (cold minus warm) and CPU preprocessing (decode,
+  band reordering, resize, z-score). Its GPU is only 1.3x slower than the Mac's.
+- A full Meteosat epoch reads about 7.6 GB, more than the Jetson's 7.3 GiB of
+  shared memory, so every epoch reads the SD card again: the cold figure applies.
+- The bottleneck depends on the workload. In the reduced rounds of 2026-12-28
+  (13 steps) the network dominated; in a full round (2 local epochs) data
+  loading takes about 17 min on the Jetson, the network 1-3 min.
+- Not used yet, since the full run must keep the simulation config:
+  `num_workers > 0` to prepare batches on the CPU cores while the GPU trains,
+  and preprocessing the inputs once.
+
+### Full-run estimate
+
+Same config as the simulation (15 rounds, 2 local epochs, lr halved every 5
+rounds, all data, full validation). A round lasts as long as the slowest
+client plus the server evaluation (124 s on the Mac):
+
+| Case (Wi-Fi of 2026-12-28) | Jetson client | Mac clients (summed) | Round | 15 rounds |
+|---|---|---|---|---|
+| Best | 20.0 min | 8.1 min | 22.1 min | 5.6 h |
+| Worst | 21.9 min | 8.1 min | 24.0 min | 6.0 h |
+
+The simulation, all on the Mac, took 2 h 29. The Jetson is the straggler: the
+Mac clients wait about 12 min per round.
+
+### Network failure on the Jetson
+
+Reduced config, 3 rounds. At the start of round 2, the Jetson's Wi-Fi was turned
+off for 120 s (`sudo nmcli radio wifi off; sleep 120; sudo nmcli radio wifi on`),
+with the SuperNode running in tmux. Power was not cut, to protect the SD card.
+
+| Time | Event |
+|---|---|
+| 22:48:18 | Round 2 starts, 3 nodes sampled |
+| 22:48:35 | Jetson Wi-Fi off |
+| 22:49:18 | Round 2 closes: 2 results and 1 failure ("Node Unavailable: failed to report a heartbeat within 2x its expected interval"), aggregated on GOES and Himawari |
+| 22:49:28 | Round 3: "Waiting for nodes to connect: 2 connected (minimum required: 3)" |
+| ~22:50:35 | Jetson Wi-Fi back on |
+| 22:50:46 | The SuperNode reconnects on its own and pushes its round 2 reply; the SuperLink rejects it ("Message with ID ... does not exist": that round is closed) |
+| 22:50:47 | Round 3 starts with 3 nodes, then 3 results and 0 failures |
+
+- No manual action was needed: the SuperNode process kept running and retried
+  the connection; only the SSH session had to be reopened.
+- A late reply never reaches the aggregation: the weights of a closed round are
+  discarded, not mixed into the next one.
+- Without its client, Meteosat is forgotten: its val RMSE went from 1.073 to
+  1.337 in the round aggregated without it, then back to 0.891 in round 3.
+- With `min_available_nodes=3`, a client that never comes back would block the
+  run indefinitely: there is no timeout.

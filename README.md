@@ -238,7 +238,9 @@ Full tables (CSI at 2.5 mm/hr, FAR for every model): [`results/metrics/federated
 - **Single seed for every federated run:** FedAvg vs FedProx differences are within noise.
 - **Only one FedProx setting** (mu = 0.01, 2 local epochs); no larger mu, FedAdam or personalization tested yet.
 - **Model selection uses the validation locations it is scored on**, the same way for every row, so the comparison is fair but absolute values are optimistic.
-- **Simulation only:** all clients run on one machine (Ray backend); no network, latency or failing clients yet.
+- **Small real deployment:** 3 clients on 2 machines (Mac and a Jetson over Wi-Fi), reduced rounds so far; the full run in deployment mode is still to do. See [docs/flower_deployment.md](docs/flower_deployment.md).
+- **Slow edge client:** on the Jetson, data loading (SD card and CPU preprocessing) dominates a full round, and the network a short one. The whole round waits for it (synchronous FedAvg).
+- **No round timeout:** a lost client is detected after 2 missed heartbeats (about 1 min) and the round goes on without it, but the next round waits for all 3 clients, so one that never comes back blocks the run.
 - **Federated learning alone is not a privacy guarantee:** shared weights can still leak information about the training data. Differential privacy and secure aggregation are not implemented yet.
 
 ## Limitations

@@ -222,3 +222,77 @@ with the SuperNode running in tmux. Power was not cut, to protect the SD card.
   1.337 in the round aggregated without it, then back to 0.891 in round 3.
 - With `min_available_nodes=3`, a client that never comes back would block the
   run indefinitely: there is no timeout.
+
+## 8. TLS and SuperNode authentication
+
+Two separate mechanisms, both checked with flwr 1.30.0:
+
+- **TLS** encrypts the Fleet API (9092) and the Control API (9093) and proves
+  the SuperLink's identity: its certificate is signed by a private CA, and
+  every SuperNode and the `flwr` CLI trust that CA. It is server-side TLS only
+  (Flower does not ask clients for a certificate).
+- **SuperNode authentication** identifies the clients: each SuperNode holds an
+  EC P-384 key pair, its public key is registered on the SuperLink beforehand,
+  and every Fleet API request carries a signed timestamp. The SuperLink checks
+  the signature, that the key is registered, and that the timestamp is less
+  than about 5 minutes old (replay protection; the clocks must agree within
+  5 s). It requires TLS.
+
+### Certificates
+
+```bash
+bash scripts/generate_certificates.sh <mac-ip> <mac-name>.local
+```
+
+Writes `certificates/ca.crt`, `ca.key`, `server.pem` and `server.key`
+(gitignored). Every address a client uses must be in the certificate: if the
+Mac's IP changes, run the script again (or reach the Mac by its `.local`
+name). Only `ca.crt` is copied to the Jetson. The `flwr` CLI connection, in
+`~/.flwr/config.toml`:
+
+```toml
+[superlink.mac-tls]
+address = "127.0.0.1:9093"
+root-certificates = "/absolute/path/to/certificates/ca.crt"
+```
+
+### Keys and registration
+
+Each SuperNode gets its own key pair, created on the machine that runs it (the
+private key never leaves it):
+
+```bash
+ssh-keygen -t ecdsa -b 384 -N "" -f keys/<name> -C <name>
+flwr supernode register keys/<name>.pub mac-tls
+flwr supernode ls mac-tls
+```
+
+### Commands
+
+```bash
+flower-superlink --ssl-ca-certfile certificates/ca.crt --ssl-certfile certificates/server.pem \
+  --ssl-keyfile certificates/server.key --enable-supernode-auth
+flower-supernode --superlink <mac>:9092 --root-certificates certificates/ca.crt \
+  --auth-supernode-private-key keys/<name> --node-config "partition-id=<id> project-root='...'"
+flwr run . mac-tls --stream
+```
+
+The SuperLink keeps its state in memory, so it forgets the registered keys at
+every restart and they must be registered again. `--database <file>` would keep
+them, but with Flower 1.30.0 it fails when the Flower install path contains a
+space (here `Projets perso Python`): the migration directories are joined with
+spaces, Alembic splits the path, finds no migration, and the SuperLink starts
+with an empty schema (`no such table: task`). Reproduced in a clean environment;
+the in-memory state is not affected.
+
+### Refusal tests
+
+| Client | Result |
+|---|---|
+| Registered key | Accepted: `[Fleet.ActivateNode] Activated node_id=...`, stable node ID across restarts |
+| Unregistered key | Refused: `FAILED_PRECONDITION: No SuperNode found with the given public key.` The SuperNode stops |
+| No key | Refused: `FAILED_PRECONDITION: SuperNode authentication is enabled. All SuperNodes must be registered via the CLI.` |
+| `--insecure` (no TLS) | Never connects: `Connection attempt failed`, retried forever |
+| Address not in the certificate | Same symptom as above: the TLS handshake fails, while `nc -vz` succeeds |
+
+What this guarantees and what it does not: see `docs/learning/06_threat_model.md`.

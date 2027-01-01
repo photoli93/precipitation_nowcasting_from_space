@@ -34,15 +34,12 @@ On top of that comes deployment. Every client needs the same runtime and model f
 
 ## 5. Is federated learning enough to protect privacy?
 
-No. Model updates can leak data through gradient inversion (reconstructing training samples), membership inference (was this sample used?) or property inference. FL has to be combined with other techniques:
-- Differential privacy: clip each update to bound its influence then add calibrated noise. This gives a mathematical guarantee that the model barely depends on any single data point, at some cost in accuracy.
-- Secure aggregation: clients mask their updates so the masks cancel out when summed. The server only sees the total, never an individual update.
-- Homomorphic encryption: the server averages encrypted updates without decrypting them. It's strong but computationally expensive.
-- Secure multi-party computation: the aggregation is split across several non-colluding servers.
-- Trusted execution environments: aggregation runs in a hardware enclave that even the server operator can't inspect.
-- Robust aggregation such as median, trimmed mean or Krum: this protects against malicious clients sending poisoned updates.
+No. Model updates can leak data through gradient inversion (reconstructing training samples), membership inference (was this sample used?) or property inference. The protections answer three different questions:
+- **Who could read an individual update?** TLS protects it on the network. Against the server itself: secure aggregation (clients mask their updates so that only the sum is visible), homomorphic encryption, secure multi-party computation or a trusted execution environment.
+- **What can the result reveal about one individual?** Differential privacy: clip each update, then add calibrated noise. It is the only one of these with a mathematical guarantee, at some cost in accuracy.
+- **Can a client corrupt the model?** This is integrity, not privacy: robust aggregation (median, trimmed mean, Krum) limits the influence of poisoned updates.
 
-These are complementary. Secure aggregation hides individual updates from the server, differential privacy protects the final model from anyone who observes it and robust aggregation protects the model's integrity.
+They are complementary, and some conflict: robust aggregation needs to see each update, which secure aggregation hides. Details in note 04 (privacy) and note 06 (threat model).
 
 ## Glossary
 

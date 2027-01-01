@@ -40,3 +40,7 @@ notes_private/
 # Flower App Bundles built by flwr build
 *.fab
 data/export/
+
+# TLS certificates and SuperNode keys: private keys are never committed
+certificates/
+keys/
